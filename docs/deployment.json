@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 2,
+  "services": [
+    {
+      "name": "web",
+      "description": "React 前端静态文件（nginx，非 root），同源反向代理 /api/ 到 api 服务；计划员从这里访问系统。",
+      "build": {
+        "context": "web",
+        "file": "web/Dockerfile"
+      },
+      "port": 8080,
+      "healthPath": "/healthz",
+      "exposed": true
+    },
+    {
+      "name": "api",
+      "description": "Spring Boot 后端：REST 接口、登录会话、参数与版本、导入导出、批次与计算（RabbitMQ 请求/结果）、内嵌 PowerJob worker。",
+      "build": {
+        "context": "api",
+        "file": "api/Dockerfile"
+      },
+      "port": 8080,
+      "healthPath": "/actuator/health",
+      "exposed": false
+    }
+  ],
+  "testEnvironmentSetupCommands": [
+    "bash e2e/scripts/setup-test-env.sh"
+  ],
+  "testIdentities": [
+    {
+      "name": "E2E_PLANNER_A_PASSWORD",
+      "purpose": "测试计划员账号 e2e-planner-a（显示名“测试计划员甲”）的登录口令；端到端用例、冒烟与独立核验用它登录。"
+    },
+    {
+      "name": "E2E_PLANNER_B_PASSWORD",
+      "purpose": "测试计划员账号 e2e-planner-b（显示名“测试计划员乙”）的登录口令；用于两个计划员并发操作同一建议、核对修改人显示（AC19、AC-108）。"
+    },
+    {
+      "name": "TEST_SUPPORT_TOKEN",
+      "purpose": "测试环境造数入口 /api/test-support/** 的令牌（请求头 X-Test-Support-Token），与依赖声明中 testOnly 的应用机密 TEST_SUPPORT_TOKEN 为同一个值；端到端用例与核验用它触发定时任务、暂停计算、推后批次开始时间、重投结果、让下载链接与会话到期、把门店商品恢复为缺少参数。"
+    }
+  ],
+  "externalDomains": [
+    {
+      "domain": "repo.maven.apache.org",
+      "purpose": "Maven 构建与测试下载 Java 依赖（Spring Boot、PowerJob、MinIO SDK、fastexcel 等）",
+      "stages": [
+        "build",
+        "test"
+      ]
+    },
+    {
+      "domain": "registry.npmjs.org",
+      "purpose": "前端构建与端到端用例安装 npm 依赖（React、Vite、Playwright 测试库等）",
+      "stages": [
+        "build",
+        "test"
+      ]
+    },
+    {
+      "domain": "mcr.microsoft.com",
+      "purpose": "api 镜像的 JDK/JRE 基础镜像（Microsoft Build of OpenJDK 21）",
+      "stages": [
+        "build"
+      ]
+    },
+    {
+      "domain": "registry-1.docker.io",
+      "purpose": "web 镜像的基础镜像 node 与 nginxinc/nginx-unprivileged",
+      "stages": [
+        "build"
+      ]
+    },
+    {
+      "domain": "auth.docker.io",
+      "purpose": "拉取 Docker Hub 基础镜像时的令牌服务",
+      "stages": [
+        "build"
+      ]
+    },
+    {
+      "domain": "production.cloudflare.docker.com",
+      "purpose": "Docker Hub 基础镜像层的下载地址",
+      "stages": [
+        "build"
+      ]
+    }
+  ],
+  "operations": {
+    "errorLogRules": [
+      {
+        "name": "api-error-level",
+        "kind": "structured",
+        "field": "level",
+        "values": [
+          "ERROR"
+        ],
+        "messageField": "message",
+        "severity": "high"
+      },
+      {
+        "name": "web-nginx-error",
+        "kind": "pattern",
+        "pattern": "\\[(emerg|alert|crit|error)\\] (?<message>.*)",
+        "severity": "medium"
+      }
+    ]
+  }
+}

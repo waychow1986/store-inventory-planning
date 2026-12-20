@@ -1,0 +1,28 @@
+{
+  "developerSetupCommands": [
+    "npm ci --prefix web",
+    "npm ci --prefix e2e"
+  ],
+  "developerValidationCommands": {
+    "staticAnalysis": [
+      "npm --prefix web run lint",
+      "npm --prefix web run typecheck",
+      "npm --prefix e2e run typecheck",
+      "mvn -B -q -f api/pom.xml -Plint -DskipTests compile"
+    ],
+    "build": [
+      "mvn -B -q -f api/pom.xml -DskipTests package",
+      "npm --prefix web run build"
+    ],
+    "developerTests": [
+      "mvn -B -f api/pom.xml test",
+      "npm --prefix web run test"
+    ],
+    "integrationTests": [
+      "mvn -B -f api/pom.xml -Pintegration verify"
+    ],
+    "functionalTests": [
+      "bash e2e/run.sh"
+    ]
+  }
+}

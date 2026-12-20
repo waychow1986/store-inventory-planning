@@ -1,0 +1,450 @@
+{
+  "schemaVersion": 3,
+  "dependencies": [
+    {
+      "name": "mysql",
+      "kind": "mysql",
+      "purpose": "存业务数据：计划员账号、门店/商品/库存/需求预测预置数据、计划参数与参数版本、修改历史、导入记录与错误、计算批次、补货建议与调整记录、导出记录。表结构由应用启动时的 Flyway 迁移建立。",
+      "recommendation": {
+        "form": "container",
+        "reason": "客户要求沿用现有技术栈（需求原文：MySQL 存业务数据）；MySQL 是开源组件，开发与测试用平台容器即可，正式环境可改为客户现有的 MySQL。"
+      },
+      "constraints": {
+        "product-is-mysql": "数据库是 MySQL 8.0 或更高版本（客户要求 MySQL 存业务数据；应用使用生成列唯一索引与 utf8mb4）"
+      },
+      "realInstance": {
+        "dev": true,
+        "test": true
+      },
+      "access": {
+        "fields": [
+          {
+            "name": "ADDRESS",
+            "purpose": "MySQL 服务地址",
+            "secret": false,
+            "target": true,
+            "example": "<主机名>:<端口>"
+          },
+          {
+            "name": "DATABASE",
+            "purpose": "应用使用的数据库名（应用账号对它有全部权限）",
+            "secret": false,
+            "example": "<数据库名>"
+          },
+          {
+            "name": "USERNAME",
+            "purpose": "应用连接用的账号",
+            "secret": false,
+            "example": "<账号>"
+          },
+          {
+            "name": "PASSWORD",
+            "purpose": "应用账号的口令",
+            "secret": true
+          }
+        ]
+      },
+      "probe": {
+        "path": "scripts/probes/mysql.sh"
+      },
+      "container": {
+        "image": "mysql:8.4",
+        "ports": [
+          {
+            "name": "mysql",
+            "port": 3306
+          }
+        ],
+        "health": {
+          "port": "mysql"
+        },
+        "env": {
+          "MYSQL_DATABASE": "inventory_planning",
+          "MYSQL_USER": "invplan",
+          "MYSQL_PASSWORD": "{{secret.APP_PASSWORD}}",
+          "MYSQL_ROOT_PASSWORD": "{{secret.ROOT_PASSWORD}}"
+        },
+        "generatedSecrets": [
+          "APP_PASSWORD",
+          "ROOT_PASSWORD"
+        ],
+        "storage": {
+          "path": "/var/lib/mysql",
+          "sizeGi": 5
+        },
+        "runAs": {
+          "user": 999,
+          "group": 999
+        },
+        "connection": {
+          "ADDRESS": "{{host}}:{{port.mysql}}",
+          "DATABASE": "inventory_planning",
+          "USERNAME": "invplan",
+          "PASSWORD": "{{secret.APP_PASSWORD}}"
+        }
+      },
+      "sharing": {
+        "description": "复用同一 MySQL 实例时，本项目使用独立的数据库与只对该库有权限的账号（DATABASE、USERNAME 两个接入字段），不访问其他库。"
+      }
+    },
+    {
+      "name": "redis",
+      "kind": "redis",
+      "purpose": "参数缓存（按参数版本号缓存该版本的全部参数，版本内容不可变）、登录会话存储（Spring Session，连续 2 小时无操作过期）、计算暂停开关（只在测试环境由测试入口使用）。",
+      "recommendation": {
+        "form": "container",
+        "reason": "客户要求沿用现有技术栈（需求原文：Redis 做参数缓存）；开源组件，开发与测试用平台容器，正式环境可改为客户现有 Redis。缓存与会话可重建，容器不挂持久存储。 平台容器不启用口令（官方镜像只能经启动参数设口令，依赖声明不能传参数），网络上只放行本项目服务访问；改为客户提供且要求口令时需回到编码计划增加口令字段。"
+      },
+      "constraints": {
+        "product-is-redis": "缓存服务是 Redis（或协议兼容并报告 redis_version 的服务），版本 6.2 或更高（客户要求 Redis 做参数缓存）"
+      },
+      "realInstance": {
+        "dev": true,
+        "test": true
+      },
+      "access": {
+        "fields": [
+          {
+            "name": "ADDRESS",
+            "purpose": "Redis 服务地址",
+            "secret": false,
+            "target": true,
+            "example": "<主机名>:<端口>"
+          }
+        ]
+      },
+      "probe": {
+        "path": "scripts/probes/redis.sh"
+      },
+      "container": {
+        "image": "redis:7.4",
+        "ports": [
+          {
+            "name": "redis",
+            "port": 6379
+          }
+        ],
+        "health": {
+          "port": "redis"
+        },
+        "runAs": {
+          "user": 999,
+          "group": 999
+        },
+        "connection": {
+          "ADDRESS": "{{host}}:{{port.redis}}"
+        }
+      },
+      "sharing": {
+        "description": "本项目所有键都带前缀 invplan:（会话命名空间 invplan:session），只读写这一前缀下的键，不执行 FLUSHDB/FLUSHALL。"
+      }
+    },
+    {
+      "name": "rabbitmq",
+      "kind": "rabbitmq",
+      "purpose": "传异步计算请求与计算结果：交换机 invplan.calc，队列 invplan.calc.request、invplan.calc.result 及死信队列 invplan.calc.result.dlq，均为持久化。",
+      "recommendation": {
+        "form": "container",
+        "reason": "客户要求沿用现有技术栈（需求原文：RabbitMQ 传异步计算结果）；开源组件，开发与测试用平台容器，正式环境可改为客户现有 RabbitMQ。"
+      },
+      "constraints": {
+        "product-is-rabbitmq": "消息服务是 RabbitMQ（AMQP 0-9-1 握手中 product 为 RabbitMQ）（客户要求 RabbitMQ 传异步计算结果）"
+      },
+      "realInstance": {
+        "dev": true,
+        "test": true
+      },
+      "access": {
+        "fields": [
+          {
+            "name": "ADDRESS",
+            "purpose": "AMQP 地址",
+            "secret": false,
+            "target": true,
+            "example": "<主机名>:<端口>"
+          },
+          {
+            "name": "VHOST",
+            "purpose": "虚拟主机",
+            "secret": false,
+            "example": "<虚拟主机>"
+          },
+          {
+            "name": "USERNAME",
+            "purpose": "AMQP 账号",
+            "secret": false,
+            "example": "<账号>"
+          },
+          {
+            "name": "PASSWORD",
+            "purpose": "AMQP 口令",
+            "secret": true
+          }
+        ]
+      },
+      "probe": {
+        "path": "scripts/probes/rabbitmq.sh"
+      },
+      "container": {
+        "image": "rabbitmq:4.1",
+        "ports": [
+          {
+            "name": "amqp",
+            "port": 5672
+          }
+        ],
+        "health": {
+          "port": "amqp"
+        },
+        "env": {
+          "RABBITMQ_DEFAULT_USER": "invplan",
+          "RABBITMQ_DEFAULT_PASS": "{{secret.PASSWORD}}"
+        },
+        "generatedSecrets": [
+          "PASSWORD"
+        ],
+        "storage": {
+          "path": "/var/lib/rabbitmq",
+          "sizeGi": 2
+        },
+        "runAs": {
+          "user": 999,
+          "group": 999
+        },
+        "connection": {
+          "ADDRESS": "{{host}}:{{port.amqp}}",
+          "VHOST": "/",
+          "USERNAME": "invplan",
+          "PASSWORD": "{{secret.PASSWORD}}"
+        }
+      },
+      "sharing": {
+        "description": "本项目的交换机与队列都以 invplan. 开头；复用实例时建议为本项目单独建虚拟主机并经 VHOST 字段提供。"
+      }
+    },
+    {
+      "name": "minio",
+      "kind": "minio",
+      "purpose": "存放参数导入的原始文件（imports/ 前缀）与补货建议导出的 .xlsx 文件（exports/ 前缀）；桶不存在时应用启动时创建。",
+      "recommendation": {
+        "form": "container",
+        "reason": "客户要求沿用现有技术栈（需求原文：导入文件和导出结果放 MinIO）。官方 minio/minio 镜像默认命令不带 server 参数无法直接启动，依赖声明不能传启动参数，因此推荐默认即启动服务、以非 root（1001）运行的 bitnamilegacy/minio 镜像；该镜像不再更新，正式环境建议改为客户现有 MinIO（见 plan.md 风险 R-4）。"
+      },
+      "constraints": {
+        "product-is-minio": "对象存储是 MinIO（S3 兼容接口，响应头 Server 为 MinIO）（客户要求导入文件和导出结果放 MinIO）"
+      },
+      "realInstance": {
+        "dev": true,
+        "test": true
+      },
+      "access": {
+        "fields": [
+          {
+            "name": "ADDRESS",
+            "purpose": "MinIO S3 接口地址（HTTP）",
+            "secret": false,
+            "target": true,
+            "example": "<主机名>:<端口>"
+          },
+          {
+            "name": "BUCKET",
+            "purpose": "本项目使用的桶名",
+            "secret": false,
+            "example": "<桶名>"
+          },
+          {
+            "name": "ACCESS_KEY",
+            "purpose": "访问密钥 ID",
+            "secret": false,
+            "example": "<访问密钥 ID>"
+          },
+          {
+            "name": "SECRET_KEY",
+            "purpose": "访问密钥",
+            "secret": true
+          }
+        ]
+      },
+      "probe": {
+        "path": "scripts/probes/minio.sh"
+      },
+      "container": {
+        "image": "bitnamilegacy/minio:2025.7.23",
+        "ports": [
+          {
+            "name": "api",
+            "port": 9000
+          }
+        ],
+        "health": {
+          "port": "api",
+          "path": "/minio/health/live"
+        },
+        "env": {
+          "MINIO_ROOT_USER": "invplan-admin",
+          "MINIO_ROOT_PASSWORD": "{{secret.ROOT_PASSWORD}}",
+          "MINIO_DEFAULT_BUCKETS": "inventory-planning",
+          "MINIO_DATA_DIR": "/bitnami/minio/data"
+        },
+        "generatedSecrets": [
+          "ROOT_PASSWORD"
+        ],
+        "storage": {
+          "path": "/bitnami/minio/data",
+          "sizeGi": 5
+        },
+        "runAs": {
+          "user": 1001,
+          "group": 1001
+        },
+        "connection": {
+          "ADDRESS": "{{host}}:{{port.api}}",
+          "BUCKET": "inventory-planning",
+          "ACCESS_KEY": "invplan-admin",
+          "SECRET_KEY": "{{secret.ROOT_PASSWORD}}"
+        }
+      },
+      "sharing": {
+        "description": "本项目只读写 BUCKET 字段给出的桶；复用实例时为本项目单独建桶与只对该桶有权限的访问密钥。"
+      }
+    },
+    {
+      "name": "powerjob",
+      "kind": "powerjob-server",
+      "purpose": "定时调度：每天 02:00（Asia/Shanghai）触发一次库存计划计算。应用内嵌 PowerJob worker（HTTP 协议，端口 27777）并在启动时经 OpenAPI 注册应用、创建或更新定时任务。",
+      "recommendation": {
+        "form": "container",
+        "reason": "客户要求沿用现有技术栈（需求原文：PowerJob 做定时调度）；开源组件，开发与测试用平台容器（核心库用内置 H2 文件库，避免再依赖一个 MySQL）。正式环境建议改为客户现有 PowerJob 集群。容器连通性存在待验证假设，见 plan.md 风险 R-1、R-2。"
+      },
+      "constraints": {
+        "product-is-powerjob": "调度服务是 PowerJob server 5.x（客户要求 PowerJob 做定时调度；应用使用 5.x 的 OpenAPI 与登录接口）"
+      },
+      "realInstance": {
+        "dev": true,
+        "test": true
+      },
+      "access": {
+        "fields": [
+          {
+            "name": "ADDRESS",
+            "purpose": "PowerJob server HTTP 地址（OpenAPI、控制台与 worker 寻址）",
+            "secret": false,
+            "target": true,
+            "example": "<主机名>:<端口>"
+          },
+          {
+            "name": "TRANSPORT_ADDRESS",
+            "purpose": "PowerJob server HTTP 传输层地址（worker 上报心跳与结果）",
+            "secret": false,
+            "target": true,
+            "example": "<主机名>:<端口>"
+          },
+          {
+            "name": "ADMIN_USERNAME",
+            "purpose": "可创建应用的 PowerJob 账号（平台容器为内置管理员 ADMIN）",
+            "secret": false,
+            "example": "<账号>"
+          },
+          {
+            "name": "ADMIN_PASSWORD",
+            "purpose": "上述账号的口令",
+            "secret": true
+          }
+        ]
+      },
+      "probe": {
+        "path": "scripts/probes/powerjob.sh"
+      },
+      "container": {
+        "image": "powerjob/powerjob-server:5.1.7",
+        "ports": [
+          {
+            "name": "http",
+            "port": 7700
+          },
+          {
+            "name": "transport",
+            "port": 10010
+          }
+        ],
+        "health": {
+          "port": "http"
+        },
+        "env": {
+          "JVMOPTIONS": "-Duser.home=/data/home -Xmx512m",
+          "PARAMS": "--spring.profiles.active=product --spring.datasource.core.driver-class-name=org.h2.Driver --spring.datasource.core.jdbc-url=jdbc:h2:file:/data/db/powerjob;MODE=MySQL --spring.datasource.core.username=sa --spring.datasource.core.password= --oms.transporter.main.protocol=HTTP",
+          "OMS_AUTH_INITILIAZE_ADMIN_PASSWORD": "{{secret.ADMIN_PASSWORD}}"
+        },
+        "generatedSecrets": [
+          "ADMIN_PASSWORD"
+        ],
+        "storage": {
+          "path": "/data",
+          "sizeGi": 2
+        },
+        "runAs": {
+          "user": 65534,
+          "group": 65534
+        },
+        "connection": {
+          "ADDRESS": "{{host}}:{{port.http}}",
+          "TRANSPORT_ADDRESS": "{{host}}:{{port.transport}}",
+          "ADMIN_USERNAME": "ADMIN",
+          "ADMIN_PASSWORD": "{{secret.ADMIN_PASSWORD}}"
+        }
+      }
+    }
+  ],
+  "secrets": [
+    {
+      "name": "ADMIN_API_TOKEN",
+      "purpose": "管理员预置计划员账号的接口 PUT /api/admin/planners/{loginName} 的令牌（Bearer）；未提供时该接口返回 404。测试环境准备命令用它建核验账号。",
+      "environments": [
+        "dev",
+        "test"
+      ],
+      "required": true,
+      "requiredInProduction": true
+    },
+    {
+      "name": "POWERJOB_APP_PASSWORD",
+      "purpose": "应用在 PowerJob 中注册的应用 inventory-planning 的口令（worker 注册与 OpenAPI 调用使用）。",
+      "environments": [
+        "dev",
+        "test"
+      ],
+      "required": true,
+      "requiredInProduction": true
+    },
+    {
+      "name": "TEST_SUPPORT_TOKEN",
+      "purpose": "只在测试环境开放的造数入口 /api/test-support/** 的令牌（请求头 X-Test-Support-Token）；未提供时这些入口返回 404。",
+      "environments": [
+        "dev",
+        "test"
+      ],
+      "required": true,
+      "testOnly": true
+    },
+    {
+      "name": "CALC_SCHEDULE_CRON",
+      "purpose": "定时计算的 cron 表达式（PowerJob CRON，按 Asia/Shanghai）；不提供时为 0 0 2 * * ?（每天 02:00）。",
+      "secret": false,
+      "environments": [
+        "dev",
+        "test"
+      ],
+      "required": false
+    },
+    {
+      "name": "APP_TIMEZONE",
+      "purpose": "业务时区（批次号日期、预测窗口“当天”的口径）；不提供时为 Asia/Shanghai。",
+      "secret": false,
+      "environments": [
+        "dev",
+        "test"
+      ],
+      "required": false
+    }
+  ]
+}
