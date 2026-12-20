@@ -373,7 +373,7 @@
         "path": "scripts/probes/powerjob.sh"
       },
       "container": {
-        "image": "powerjob/powerjob-server:5.1.7",
+        "image": "powerjob/powerjob-server:v5.1.7",
         "ports": [
           {
             "name": "http",
