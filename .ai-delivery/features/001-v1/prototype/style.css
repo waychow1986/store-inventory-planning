@@ -145,3 +145,4 @@ table.grid { width: 100%; border-collapse: collapse; background: #fff; font-size
 @media (max-width: 1100px) { .two-col { grid-template-columns: 1fr; } }
 .calc { font-size: 12px; color: #4b5563; background: #f7f8fa; border-radius: 4px; padding: 8px 10px; line-height: 1.8; }
 .strike { text-decoration: line-through; color: #9ca3af; }
+.tbd.done { background: #e6f4ea; color: #1e7b34; border-color: #7cc48d; }

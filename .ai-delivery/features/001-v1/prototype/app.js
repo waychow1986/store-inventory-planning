@@ -2,7 +2,8 @@
 function qs(name) { var m = new RegExp('[?&]' + name + '=([^&#]*)').exec(location.search); return m ? decodeURIComponent(m[1]) : ''; }
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-function tbd(id, text) { return '<span class="tbd" title="' + esc(id + '：' + text) + '">待定 ' + id + '</span>'; }
+/* 第 2 轮：R1～R24 产品负责人已全部按推荐决定，标记改为“已定” */
+function tbd(id, text) { return '<span class="tbd done" title="' + esc(id + '（已定，第 2 轮按推荐）：' + text) + '">已定 ' + id + '</span>'; }
 
 var NAV = [['params.html', '计划参数'], ['import.html', '参数导入'], ['batches.html', '计算批次'], ['suggestions.html', '补货建议']];
 var PROTO_LINKS = [
@@ -21,7 +22,7 @@ function renderChrome(active) {
     h += '</nav><div class="user"><span>当前参数版本 <span class="ver-chip">v' + CUR_VERSION + '</span></span><span>' + USERS.me + '（计划员）</span><a href="index.html">退出</a></div></div>';
     document.body.insertAdjacentHTML('afterbegin', h);
   }
-  var p = '<div id="proto"><div class="panel"><div class="note">原型导览（不是产品界面）：点下面的链接查看各画面与关键状态。带 <span class="tbd">待定</span> 标记的是意图没有写、等产品负责人决定的规则，鼠标停留可看说明。</div>';
+  var p = '<div id="proto"><div class="panel"><div class="note">原型导览（不是产品界面）：点下面的链接查看各画面与关键状态。带 <span class="tbd done">已定</span> 标记的是意图没有写、产品负责人在第 2 轮已决定（R1～R24 按推荐）的规则，鼠标停留可看说明。</div>';
   PROTO_LINKS.forEach(function (g) {
     p += '<h4>' + g[0] + '</h4>';
     g[1].forEach(function (l) { p += '<a href="' + l[0] + '"' + (l[0] === here ? ' class="cur"' : '') + '>' + l[1] + '</a>'; });
