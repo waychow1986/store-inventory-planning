@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 探测 redis 依赖：PING 与 INFO server，报告约束 product-is-redis。
+# 探测 redis 依赖：AUTH（口令）、PING 与 INFO server，报告约束 product-is-redis。
 set -uo pipefail
 : "${AIDH_PROBE_RESULT:?AIDH_PROBE_RESULT is required}"
 
@@ -8,6 +8,7 @@ import json, os, socket
 
 out_path = os.environ["AIDH_PROBE_RESULT"]
 addr = os.environ.get("AIDH_DEP_REDIS_ADDRESS", "")
+password = os.environ.get("AIDH_DEP_REDIS_PASSWORD", "")
 result = {"reachable": False, "authenticated": False, "results": []}
 constraint = {"name": "product-is-redis", "status": "unsatisfied", "evidence": "未取得 redis_version"}
 
@@ -30,8 +31,14 @@ try:
     s = socket.create_connection((host, int(port)), timeout=10)
     f = s.makefile("rb")
     result["reachable"] = True
-    cmd(s, "PING")
-    pong = read_reply(f)
+    auth_ok = True
+    if password:
+        cmd(s, "AUTH", password)
+        auth_ok = read_reply(f) == "+OK"
+    pong = None
+    if auth_ok:
+        cmd(s, "PING")
+        pong = read_reply(f)
     if pong == "+PONG":
         result["authenticated"] = True
         cmd(s, "INFO", "server")
@@ -46,7 +53,7 @@ try:
         else:
             constraint["evidence"] = "redis_version %s 不满足 6.2 或更高" % (ver or "未知")
     else:
-        constraint["evidence"] = "PING 被拒绝（服务要求口令或不可用）"
+        constraint["evidence"] = "口令未被接受" if not auth_ok else "PING 被拒绝（服务要求口令或不可用）"
     s.close()
 except Exception as e:
     constraint["evidence"] = "探测失败：%s" % type(e).__name__

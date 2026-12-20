@@ -93,7 +93,7 @@
       "purpose": "参数缓存（按参数版本号缓存该版本的全部参数，版本内容不可变）、登录会话存储（Spring Session，连续 2 小时无操作过期）、计算暂停开关（只在测试环境由测试入口使用）。",
       "recommendation": {
         "form": "container",
-        "reason": "客户要求沿用现有技术栈（需求原文：Redis 做参数缓存）；开源组件，开发与测试用平台容器，正式环境可改为客户现有 Redis。缓存与会话可重建，容器不挂持久存储。 平台容器不启用口令（官方镜像只能经启动参数设口令，依赖声明不能传参数），网络上只放行本项目服务访问；改为客户提供且要求口令时需回到编码计划增加口令字段。"
+        "reason": "客户要求沿用现有技术栈（需求原文：Redis 做参数缓存）；开源组件，开发与测试用平台容器，正式环境可改为客户现有 Redis。缓存与会话可重建，容器不挂持久存储。平台容器经启动命令启用口令（requirepass，口令由平台生成，经容器变量传入，不写进声明），应用以 PASSWORD 字段认证；改为客户提供时，该 Redis 须启用口令（使用 ACL 用户名时需回到编码计划增加用户名字段）。"
       },
       "constraints": {
         "product-is-redis": "缓存服务是 Redis（或协议兼容并报告 redis_version 的服务），版本 6.2 或更高（客户要求 Redis 做参数缓存）"
@@ -110,6 +110,11 @@
             "secret": false,
             "target": true,
             "example": "<主机名>:<端口>"
+          },
+          {
+            "name": "PASSWORD",
+            "purpose": "Redis 口令（AUTH）",
+            "secret": true
           }
         ]
       },
@@ -118,6 +123,11 @@
       },
       "container": {
         "image": "redis:7.4",
+        "command": [
+          "sh",
+          "-c",
+          "exec redis-server --requirepass \"$REDIS_PASSWORD\""
+        ],
         "ports": [
           {
             "name": "redis",
@@ -127,16 +137,23 @@
         "health": {
           "port": "redis"
         },
+        "env": {
+          "REDIS_PASSWORD": "{{secret.PASSWORD}}"
+        },
+        "generatedSecrets": [
+          "PASSWORD"
+        ],
         "runAs": {
           "user": 999,
           "group": 999
         },
         "connection": {
-          "ADDRESS": "{{host}}:{{port.redis}}"
+          "ADDRESS": "{{host}}:{{port.redis}}",
+          "PASSWORD": "{{secret.PASSWORD}}"
         }
       },
       "sharing": {
-        "description": "本项目所有键都带前缀 invplan:（会话命名空间 invplan:session），只读写这一前缀下的键，不执行 FLUSHDB/FLUSHALL。"
+        "description": "本项目所有键都带前缀 invplan:（会话命名空间 invplan:session），只读写这一前缀下的键，不执行 FLUSHDB/FLUSHALL；复用实例时经 PASSWORD 字段提供口令。"
       }
     },
     {
@@ -228,7 +245,7 @@
       "purpose": "存放参数导入的原始文件（imports/ 前缀）与补货建议导出的 .xlsx 文件（exports/ 前缀）；桶不存在时应用启动时创建。",
       "recommendation": {
         "form": "container",
-        "reason": "客户要求沿用现有技术栈（需求原文：导入文件和导出结果放 MinIO）。官方 minio/minio 镜像默认命令不带 server 参数无法直接启动，依赖声明不能传启动参数，因此推荐默认即启动服务、以非 root（1001）运行的 bitnamilegacy/minio 镜像；该镜像不再更新，正式环境建议改为客户现有 MinIO（见 plan.md 风险 R-4）。"
+        "reason": "客户要求沿用现有技术栈（需求原文：导入文件和导出结果放 MinIO）。推荐默认即启动服务、以非 root（1001）运行、自带建桶的 bitnamilegacy/minio 镜像。依赖容器现在可以写启动命令，官方 minio/minio 镜像同样能用，但 MinIO 社区版已停止发布官方镜像，改回官方镜像并不能得到更新，且官方镜像默认以 root 运行、镜像内可用的非 root 用户未经确认，因此不改（见 plan.md D-20）。两者都不再更新，正式环境建议改为客户现有 MinIO（见 plan.md 风险 R-4）。"
       },
       "constraints": {
         "product-is-minio": "对象存储是 MinIO（S3 兼容接口，响应头 Server 为 MinIO）（客户要求导入文件和导出结果放 MinIO）"

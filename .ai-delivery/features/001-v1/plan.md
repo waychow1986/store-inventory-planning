@@ -3,7 +3,7 @@
 ## 0. 目标与依据
 
 - 目标：按已接受的意图（第 2 版，AC1～AC21）与已接受的规格 `spec.md`（FR-001～FR-101、BR、ER、SP、QB、AC 细化与 AC-101～AC-110、LF-001～LF-019），从零建成一个网页系统：React 前端 + Spring Boot 后端，MySQL、Redis、RabbitMQ、PowerJob、MinIO 按客户约束使用。
-- 依据：意图、规格、已批准原型 `prototype/`（提交 0b0a459）、人的决定 R1～R24（GR-d130e6ece1cd478a914af8766091918e:1）、人的答案 Q-1、Q-2、技术负责人对计划审查问题的决定 DC-HT-DLV-20261220-8BA81CA6EAF3-0003、-0004 与 -0005、技术负责人退回意见 GR-7bff94f11d1e430587cc4011c22e2849:1（平台新能力：服务 `additionalPorts`、依赖容器回连服务端口、依赖 `env` 引用其他依赖、依赖容器 `command`/`args`）、计划审查意见（处理见第 14 节）、项目宪章（`AGENTS.md`）、组织约定（`/etc/claude-code/CLAUDE.md`）。仓库中没有系统现状文件，也没有已有代码；本计划写的全部是新增。
+- 依据：意图、规格、已批准原型 `prototype/`（提交 0b0a459）、人的决定 R1～R24（GR-d130e6ece1cd478a914af8766091918e:1）、人的答案 Q-1、Q-2、技术负责人对计划审查问题的决定 DC-HT-DLV-20261220-8BA81CA6EAF3-0003、-0004 与 -0005、技术负责人退回意见 GR-7bff94f11d1e430587cc4011c22e2849:1（平台新能力：服务 `additionalPorts`、依赖容器回连服务端口、依赖 `env` 引用其他依赖、依赖容器 `command`/`args`）、计划审查意见（含第三轮审查的观察项“依赖声明不能传启动参数的说法已过时”，处理见第 14 节）、项目宪章（`AGENTS.md`）、组织约定（`/etc/claude-code/CLAUDE.md`）。仓库中没有系统现状文件，也没有已有代码；本计划写的全部是新增。
 - 本计划不改变规格中的任何产品行为；规格中发现的问题写在第 9 节风险中，由技术负责人决定。
 
 回退方式：本次是首次上线，没有旧版本可回到。出问题时按以下顺序撤回：① 在 PowerJob 控制台停用（不删除）任务 `daily-inventory-plan`，避免 02:00 继续触发；② 下线 `web`、`api` 两个服务（或回退合并提交后重新部署）；③ 依赖中的数据留下不删：MySQL 库 `inventory_planning`（账号、参数、版本、历史、批次、建议、导入与导出记录）、MinIO 桶中的导入原始文件与导出文件、RabbitMQ 中未消费的消息、Redis 中的缓存与会话（可随时清除）。重新上线时 Flyway 按已执行的版本继续，不重建数据。已经被下载的导出文件撤不回（文件已离开系统）。
@@ -336,7 +336,7 @@ MinIO 对象：`imports/{yyyy}/{MM}/{importUuid}/{原文件名}`；`exports/{exp
 | 依赖 | 推荐形态与镜像 | 接入字段（注入为 `AIDH_DEP_{N}_{FIELD}`） | 探测脚本 | 应用中的用法 |
 |---|---|---|---|---|
 | `mysql` | container `mysql:8.4`，非 root 999:999，存储 `/var/lib/mysql` 5Gi | `ADDRESS`（目标）、`DATABASE`、`USERNAME`、`PASSWORD`（机密） | `scripts/probes/mysql.sh`（握手 + 以应用账号登录 DATABASE） | `spring.datasource.url=jdbc:mysql://${ADDRESS}/${DATABASE}?…`，Flyway |
-| `redis` | container `redis:7.4`，999:999，不挂存储、不设口令 | `ADDRESS`（目标） | `scripts/probes/redis.sh`（PING、INFO） | 参数缓存、Spring Session、测试暂停键 |
+| `redis` | container `redis:7.4`，999:999，不挂存储；启动命令 `sh -c 'exec redis-server --requirepass "$REDIS_PASSWORD"'`，口令为平台生成的 `PASSWORD`，经容器变量 `REDIS_PASSWORD` 传入（D-21） | `ADDRESS`（目标）、`PASSWORD`（机密） | `scripts/probes/redis.sh`（AUTH、PING、INFO） | `spring.data.redis.host/port` 取 `ADDRESS`，`spring.data.redis.password` 取 `AIDH_DEP_REDIS_PASSWORD`；参数缓存、Spring Session、测试暂停键 |
 | `rabbitmq` | container `rabbitmq:4.1`，999:999，存储 `/var/lib/rabbitmq` 2Gi | `ADDRESS`（目标）、`VHOST`、`USERNAME`、`PASSWORD`（机密） | `scripts/probes/rabbitmq.sh`（AMQP 握手、打开 VHOST） | 计算请求与结果消息 |
 | `minio` | container `bitnamilegacy/minio:2025.7.23`，1001:1001，存储 `/bitnami/minio/data` 5Gi | `ADDRESS`（目标）、`BUCKET`、`ACCESS_KEY`、`SECRET_KEY`（机密） | `scripts/probes/minio.sh`（健康接口 + SigV4 访问桶） | 导入原始文件、导出文件 |
 | `powerjob` | container `powerjob/powerjob-server:5.1.7`，65534:65534，存储 `/data` 2Gi（H2 核心库与日志） | `ADDRESS`（目标，HTTP 7700）、`TRANSPORT_ADDRESS`（目标，10010）、`ADMIN_USERNAME`、`ADMIN_PASSWORD`（机密） | `scripts/probes/powerjob.sh`（5.x 登录接口 + 传输端口） | OpenAPI、内嵌 worker |
@@ -449,8 +449,8 @@ MinIO 对象：`imports/{yyyy}/{MM}/{importUuid}/{原文件名}`；`exports/{exp
 | R-1 | PowerJob server 派发任务要反向连到 `api` 内嵌 worker 的 27777 端口。部署声明已为 `api` 写 `additionalPorts: [27777]`，平台放行本交付依赖容器回连服务的 `port` 与 `additionalPorts`（测试环境与模拟运行环境）；剩余风险：① 这是平台新上线的能力，本交付尚未实际跑通；② worker 上报给 server 的是自动探测的容器地址，若探测到的地址不是可回连的那一个，派发仍会失败；③ 开发环境（编码会话自测）中依赖回连任务 Pod 暂不放行，派发在开发环境必然失败，只能在第 8 步测试环境证明。派发不通时 02:00 定时计算（AC7）与“已跳过”记录（AC18 后半）不会发生 | 技术负责人退回意见 GR-7bff94f11d1e430587cc4011c22e2849:1；PowerJob 5.1.7 `PowerJobWorkerConfig`：worker 监听端口（默认 27777），server 按 worker 上报的地址派发 | 待验证假设 H-1，后备做法见第 10 节。第 7 步在开发环境只证明不需要回连的部分（注册、建任务、`nextTriggerTime`、worker 心跳在线），派发不通不改设计、不删 PowerJob；派发由第 8 步测试环境的 `batches.spec.ts` 证明。定时触发逻辑与 PowerJob 适配层分离（处理器只调用触发服务） |
 | R-2 | PowerJob 官方镜像以 root 运行、默认要求外部 MySQL；本计划用 65534 运行、`user.home=/data/home`、核心库用内置 H2 文件库（不改连 MySQL，理由见 D-19），未在本环境实测 | 官方 `powerjob-server/docker/Dockerfile` 无 `USER`、日志写 `~/powerjob`；`application-product.properties` 指向 MySQL；server 的 pom 含 H2 | 待验证假设 H-2，第 6 步探测会暴露启动失败；后备见第 10 节（含改用独立 MySQL 容器作 PowerJob 核心库） |
 | R-3 | MySQL 官方镜像初始化要求数据目录为空，若平台存储卷根目录带 `lost+found`，首次启动失败 | MySQL 8 `--initialize` 对非空数据目录报错；平台说明“挂载路径根目录属主不是该用户” | 待验证假设 H-3 |
-| R-4 | MinIO 官方镜像默认命令不带 `server` 参数、依赖声明不能传启动参数；改用的 `bitnamilegacy/minio` 已停止更新，镜像标签存在性未在本环境确认（Docker Hub 不可达） | 官方 `dockerscripts/docker-entrypoint.sh` 与 `CMD ["minio"]` | 待验证假设 H-4；正式环境建议客户提供 MinIO |
-| R-5 | Redis 平台容器不设口令（官方镜像只能经启动参数设口令）；网络层只放行本项目服务 | 官方镜像无口令环境变量 | 接受；客户提供且要求口令的 Redis 需回到编码计划增加接入字段 |
+| R-4 | 推荐的 `bitnamilegacy/minio` 已停止更新，镜像标签存在性未在本环境确认（Docker Hub 不可达）。（更正：上一版写的“依赖声明不能传启动参数”已过时，依赖容器现在可写 `command`/`args`；重新评估后仍不改回官方 `minio/minio`，理由见 D-20） | MinIO 社区版已停止发布官方镜像与二进制，官方镜像同样不再更新；官方镜像默认以 root 运行 | 待验证假设 H-4；正式环境建议客户提供 MinIO |
+| R-5 | Redis 口令经启动命令设置（`sh -c` 展开容器变量），依赖于平台新支持的依赖容器 `command`；`--requirepass` 出现在容器内的进程参数中（只在该容器内可见）。（更正：上一版“不设口令、依赖声明不能传启动参数”已过时，本版改为启用口令，D-21） | 技术负责人退回意见 GR-7bff94f11d1e430587cc4011c22e2849:1：依赖容器可写 `command` 与 `args`；官方镜像无口令环境变量 | 待验证假设 H-7；客户提供的 Redis 须启用口令，使用 ACL 用户名时回到编码计划增加用户名字段 |
 | R-6 | 测试环境里同时执行的冒烟用例与端到端用例共用同一份数据，“同一时间只允许一批”会让并发触发得到 409 | `runtime/candidate.md`：端到端命令与整组冒烟同时执行 | 用例触发前先等活动批次结束（7.5）；断言用相对值（版本号“加一”、缺少参数“减一”） |
 | R-7 | 规格未说明自动刷新是否算“操作”；若按请求计，停在批次页时会话永不过期，与 R2“连续 2 小时没有操作后过期”相悖 | FR-003 与 FR-061 同时成立时的冲突 | **已决定**（技术负责人 DC-HT-DLV-20261220-8BA81CA6EAF3-0004）：自动刷新不算操作，停在批次页 2 小时不操作也过期；按 5.7 实现 |
 | R-8 | 规格 FR-033 没有列出扩展名正确但内容损坏、无法读取的文件（例如改了扩展名的 .xls、截断的 .xlsx）如何提示 | FR-033 只列类型、空、缺列、超限四种 | **已决定**（技术负责人 DC-HT-DLV-20261220-8BA81CA6EAF3-0003）：按计划处理，整体不生效、参数不变，提示“文件无法读取，请确认是有效的 .xlsx 或 .csv 文件”，不退回规格 |
@@ -469,7 +469,8 @@ MinIO 对象：`imports/{yyyy}/{MM}/{importUuid}/{原文件名}`；`exports/{exp
 | H-1 | 测试环境中 PowerJob 容器能按 worker 上报的地址（自动探测的 `api` 容器地址 + 27777）派发任务到 `api` 内嵌 worker | 第 8 步测试环境：端到端 `batches.spec.ts` 经 `scheduled-trigger`（OpenAPI `runJob`）后出现“定时”批次，以及活动批次存在时出现“已跳过”记录。第 7 步开发环境只验证注册、建任务、`nextTriggerTime` 与 worker 在 PowerJob 中显示在线（都是 `api` 主动外连）；开发环境派发失败是平台暂不放行回连任务 Pod 的已知情况，不算假设失败 | ① 测试环境派发失败且 PowerJob 实例日志显示连不上上报地址：worker 改为上报 `AIDH_SERVICE_API_URL` 的主机名 + 27777（PowerJob worker 的外部地址属性 `powerjob.network.external.address`，5.1.7 中的确切键名在实现第 7 步核对），只改 PowerJob 适配层，不改接口、依赖与部署声明；② 改后仍不通（平台网络未按 `additionalPorts` 放行）：实现会话提交已做的改动后以 `replan` 结束，回到编码计划以 `decide`（technical）交技术负责人，选项：平台排查放行；改用客户提供的 PowerJob 并由客户网络放通；02:00 定时改由应用内调度触发（偏离客户“PowerJob 做定时调度”的约束，需人同意）。不自行换调度方式 |
 | H-2 | `powerjob/powerjob-server:5.1.7` 镜像标签存在；以 65534 运行、`-Duser.home=/data/home`、H2 文件核心库（`MODE=MySQL`）能启动；环境变量 `OMS_AUTH_INITILIAZE_ADMIN_PASSWORD` 设定内置管理员 `ADMIN` 的口令；`/auth/thirdPartyLoginDirect` + `/appInfo/save` 能建应用 | 第 6 步探测（登录成功即证明前三项）；第 7 步实现 | 镜像不可用：在依赖与机密任务中改为客户提供的 PowerJob；H2 核心库不能启动：以 `replan` 回到编码计划，在依赖声明中新增独立的 MySQL 容器依赖 `powerjob-db`（`mysql:8.4`，库 `powerjob`，平台生成口令），PowerJob 容器的 `env` 经 `{{dependency.powerjob-db.ADDRESS}}`、`{{dependency.powerjob-db.PASSWORD}}` 等引用它（PowerJob 官方支持 MySQL），不与业务库 `inventory_planning` 共用；建应用接口不可用：由客户在 PowerJob 控制台预建应用 `inventory-planning`（口令同 `POWERJOB_APP_PASSWORD`），应用启动时只断言不创建 |
 | H-3 | `mysql:8.4` 以 999 运行、存储挂在 `/var/lib/mysql` 时能完成首次初始化 | 第 6 步探测 | 在依赖与机密任务中改用客户提供的 MySQL；或回到编码计划把镜像换成数据目录可设在子目录的发行版 |
-| H-4 | `bitnamilegacy/minio:2025.7.23` 存在，以 1001:1001 运行、`MINIO_DATA_DIR=/bitnami/minio/data` 可写并自动建桶 | 第 6 步探测 | 改为客户提供的 MinIO；应用启动时自行建桶，不依赖镜像建桶 |
+| H-4 | `bitnamilegacy/minio:2025.7.23` 存在，以 1001:1001 运行、`MINIO_DATA_DIR=/bitnami/minio/data` 可写并自动建桶 | 第 6 步探测 | 改为客户提供的 MinIO；或以 `replan` 回到编码计划改用官方 `minio/minio` 最后发布的镜像并以 `args: ["server", "<存储路径下子目录>", "--address", ":9000"]` 启动（需先确认镜像内可用的非 root UID）；应用启动时自行建桶，不依赖镜像建桶 |
+| H-7 | 平台按依赖声明 `container.command` 启动 `redis:7.4`（覆盖镜像入口），`sh -c` 能展开平台注入的容器变量 `REDIS_PASSWORD`，Redis 以 999 运行、无配置文件时监听全部网卡并要求口令 | 第 6 步探测：AUTH 成功且 PING 返回 PONG 即证明；口令错误时探测报告 `authenticated: false` | 平台不接受 `command` 或启动失败：以 `replan` 回到编码计划，恢复上一版不设口令的声明（去掉 `PASSWORD` 字段，应用对空口令不发 AUTH），网络层只放行本项目服务；不影响任何验收标准 |
 | H-5 | PowerJob worker 5.1.7 可在 Spring Boot 3 中手工装配（`PowerJobSpringWorker` Bean），不依赖 starter 的自动配置 | 实现第 7 步 | 改用 `powerjob-worker-spring-boot-starter` 5.1.7 并按其属性配置；行为不变 |
 | H-6 | PowerJob 5.1.7 server 按 JVM 默认时区解释 CRON 表达式，容器设 `TZ=Asia/Shanghai` 与 `-Duser.timezone=Asia/Shanghai` 后，`0 0 2 * * ?` 的下一次触发时刻为北京时间 02:00；OpenAPI `fetchJob` 返回的任务信息带 `nextTriggerTime` | 实现第 7 步：`PowerJobScheduleIT` 读取 `nextTriggerTime` 断言（5.5）；测试环境由 `batches.spec.ts` 经 `/api/schedule` 再次断言 | 时区设置不生效：在依赖与机密任务中改用客户提供、时区为东八区的 PowerJob，或由应用在注册任务时按 PowerJob server 实际时区换算 cron（例如 server 为 UTC 时写 `0 0 18 * * ?`），仍以 `nextTriggerTime` 断言证明；`fetchJob` 不带 `nextTriggerTime`：改为读取任务实例列表中下一次计划实例的预期触发时间，仍不能取得时以 `replan` 回到编码计划 |
 
@@ -496,6 +497,8 @@ MinIO 对象：`imports/{yyyy}/{MM}/{importUuid}/{原文件名}`；`exports/{exp
 | D-17 | 计算消费者与结果消费者出错时先发失败结果、再退到数据库条件更新，最后才进死信 | FR-057 要求非超时失败显示“计算未完成…”；只依赖 30 分钟超时会挡住后续计算并显示错误原因 |
 | D-18 | “带 Cookie 但会话不存在”判为登录已过期，而不是把 Redis 会话保留期放长 | 覆盖任意长时间离开（含 Redis 被清空），不让过期会话长期占用 Redis；退出时清 Cookie，不会误报 |
 | D-19 | PowerJob server 的核心库继续用容器自带的 H2 文件库，不改连 `mysql` 依赖 | 客户约束是“MySQL 存业务数据”，调度元数据不是业务数据；`mysql` 依赖的应用账号只对 `inventory_planning` 有权限（宪章最小权限），给 PowerJob 单独建库需要 root 口令，与业务库共用则会把 PowerJob 的表混进 Flyway 管理的库；这个 PowerJob 容器只用于开发与测试，正式环境建议用客户现有 PowerJob 集群（自带存储），“方便以后并入现有体系”由应用只用 PowerJob 标准 OpenAPI 与 worker 保证，与 server 用什么存储无关。H2 不可用时的后备见 H-2 |
+| D-20 | MinIO 依赖仍推荐 `bitnamilegacy/minio:2025.7.23`，不改回官方 `minio/minio` | 上一版“依赖声明不能传启动参数”的理由已过时，已更正（R-4）。重新评估：官方镜像现在可用 `args` 传 `server` 参数启动，但 MinIO 社区版已停止发布官方镜像，改回去同样得不到更新；官方镜像默认以 root 运行，镜像内可供 `runAs` 使用的非 root UID 未经确认，而 bitnamilegacy 默认以 1001 运行并自带建桶。改换没有任何验收标准上的收益，反而新增一个待验证项；正式环境建议用客户现有 MinIO |
+| D-21 | Redis 平台容器启用口令：`command` 为 `sh -c 'exec redis-server --requirepass "$REDIS_PASSWORD"'`，`REDIS_PASSWORD` 取平台生成的机密 `PASSWORD`，新增接入字段 `PASSWORD`（机密），探测先 AUTH | 宪章“安全与隐私”（最小权限、凭据留在服务端）；上一版不设口令只因“依赖声明不能传启动参数”，该限制已解除（技术负责人退回意见 GR-7bff94f11d1e430587cc4011c22e2849:1）。口令经容器变量传入，不写进声明与仓库；用 `exec` 让 redis-server 接收停止信号。客户现有 Redis 通常要求口令，正式环境改为客户提供时直接经 `PASSWORD` 字段接入。后备见 H-7 |
 
 ## 12. 拆分建议
 
@@ -526,7 +529,7 @@ MinIO 对象：`imports/{yyyy}/{MM}/{importUuid}/{原文件名}`；`exports/{exp
 
 ## 14. 计划审查意见与处理
 
-本版按计划审查（coding-plan.review）意见与技术负责人的三项决定修订，全部意见均已采纳，没有不同意的意见。第二轮计划审查没有新的阻断或观察意见，只把超过 12 MB 直接提交不留导入记录的收窄交人决定；技术负责人已接受（-0005）。本版按技术负责人退回意见 GR-7bff94f11d1e430587cc4011c22e2849:1 修订 PowerJob 回连相关内容（见表末行），接口与数据模型未改动。
+本版按计划审查（coding-plan.review）意见与技术负责人的三项决定修订，全部意见均已采纳，没有不同意的意见。第二轮计划审查没有新的阻断或观察意见，只把超过 12 MB 直接提交不留导入记录的收窄交人决定；技术负责人已接受（-0005）。上一版按技术负责人退回意见 GR-7bff94f11d1e430587cc4011c22e2849:1 修订 PowerJob 回连相关内容；本版按第三轮审查的观察项更正“依赖声明不能传启动参数”的说法，给 Redis 加口令，MinIO 镜像维持不变（见表末两行）。接口与数据模型未改动。
 
 | 意见 | 处理 | 修订位置 |
 |---|---|---|
@@ -542,3 +545,4 @@ MinIO 对象：`imports/{yyyy}/{MM}/{importUuid}/{原文件名}`；`exports/{exp
 | 超过 12 MB 直接提交得到通用拒绝 | 采纳：nginx 对 413 返回与后端同格式、同提示的 JSON 错误体；不写导入记录（列入 narrowings） | 3.5 第 6 条、6.2、R-13 |
 | 交人决定：超过 12 MB 直接提交不留导入记录的收窄（第二轮审查） | 按技术负责人决定 DC-HT-DLV-20261220-8BA81CA6EAF3-0005 接受收窄；实现步骤在实现报告中写明 | 0、3.5 第 6 条、R-13 |
 | 技术负责人退回意见 GR-7bff94f11d1e430587cc4011c22e2849:1：平台已支持服务 `additionalPorts` 与依赖容器回连 | 采纳：`docs/deployment.json` 的 `api` 加 `additionalPorts: [27777]`；R-1、H-1 与第 10 节后备做法改写为“开发环境不验证派发、第 8 步测试环境证明，上报地址不通时改报服务名”；PowerJob 核心库按客户约束判断继续用 H2（D-19），H2 不可用时改用独立 MySQL 容器并经 `{{dependency.…}}` 引用（H-2）。其余内容未改 | 0、1、2 第 7 步、3.11、6.2、R-1、R-2、H-1、H-2、D-19、第 13 节、`docs/deployment.json`、`docs/dependencies.json`（powerjob 推荐理由文字） |
+| （观察，第三轮计划审查）R-4、R-5 与依赖声明中 minio、redis 推荐理由里“依赖声明不能传启动参数”已过时；建议重新评估是否改回官方 MinIO 镜像、是否给 Redis 加口令 | 采纳：更正这句说法。Redis 改为启用口令（D-21，新增 `PASSWORD` 接入字段与平台生成机密，探测脚本先 AUTH，新增待验证假设 H-7）；MinIO 重新评估后仍用 bitnamilegacy 镜像，理由改写（D-20，H-4 后备补上改用官方镜像的做法）。接口契约、数据模型、部署声明与验收证明方式均未改 | 0、6.1、R-4、R-5、H-4、H-7、D-20、D-21、`docs/dependencies.json`（redis、minio 两项）、`scripts/probes/redis.sh` |
