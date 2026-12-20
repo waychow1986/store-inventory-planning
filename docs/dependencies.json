@@ -371,7 +371,8 @@
           "port": "http"
         },
         "env": {
-          "JVMOPTIONS": "-Duser.home=/data/home -Xmx512m",
+          "TZ": "Asia/Shanghai",
+          "JVMOPTIONS": "-Duser.home=/data/home -Duser.timezone=Asia/Shanghai -Xmx512m",
           "PARAMS": "--spring.profiles.active=product --spring.datasource.core.driver-class-name=org.h2.Driver --spring.datasource.core.jdbc-url=jdbc:h2:file:/data/db/powerjob;MODE=MySQL --spring.datasource.core.username=sa --spring.datasource.core.password= --oms.transporter.main.protocol=HTTP",
           "OMS_AUTH_INITILIAZE_ADMIN_PASSWORD": "{{secret.ADMIN_PASSWORD}}"
         },
@@ -398,7 +399,7 @@
   "secrets": [
     {
       "name": "ADMIN_API_TOKEN",
-      "purpose": "管理员预置计划员账号的接口 PUT /api/admin/planners/{loginName} 的令牌（Bearer）；未提供时该接口返回 404。测试环境准备命令用它建核验账号。",
+      "purpose": "管理员预置计划员账号的接口 PUT /api/admin/planners/{loginName} 的令牌（Bearer）；未提供时该接口返回 404。测试环境准备命令用它建核验账号。请提供不少于 32 个随机字符的值；短于 32 个字符时应用不启用该接口（返回 404）。",
       "environments": [
         "dev",
         "test"
@@ -428,7 +429,7 @@
     },
     {
       "name": "CALC_SCHEDULE_CRON",
-      "purpose": "定时计算的 cron 表达式（PowerJob CRON，按 Asia/Shanghai）；不提供时为 0 0 2 * * ?（每天 02:00）。",
+      "purpose": "定时计算的 cron 表达式（PowerJob CRON，按 PowerJob server 所在时区解释，平台容器设为 Asia/Shanghai）；不提供时为 0 0 2 * * ?（每天 02:00）。",
       "secret": false,
       "environments": [
         "dev",
