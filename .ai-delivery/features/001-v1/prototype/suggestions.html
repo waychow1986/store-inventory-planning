@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>补货建议 - 库存计划系统</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<main>
+  <div class="page-head">
+    <div><h1>补货建议</h1><div class="muted">按批次查看每个门店商品的建议库存和补货量。确认只把建议标为已确认，不会下发采购单或调拨单。</div></div>
+    <div class="filters"><label>批次</label><select id="fBatch" style="min-width:380px"></select><span id="r17"></span></div>
+  </div>
+  <div id="body"></div>
+</main>
+
+<div class="mask" id="mask"></div>
+<div class="modal" id="mAdj">
+  <div class="mh"><span>调整补货数量</span><button class="x" onclick="closeLayers()">×</button></div>
+  <div class="mb">
+    <div class="kv" id="aInfo"></div>
+    <div class="field"><label>调整后数量 *</label><input type="text" id="aQty"><div class="hint" id="aHint"></div><div class="error" id="aErr"></div></div>
+    <div class="small muted">调整后仍为“待确认”，确认前可以再次调整；每次调整都会留下记录。 <span id="r22"></span></div>
+  </div>
+  <div class="mf"><button class="btn" onclick="closeLayers()">取消</button><button class="btn primary" id="aSave">保存</button></div>
+</div>
+<div class="modal" id="mConfirm">
+  <div class="mh"><span>确认补货建议</span><button class="x" onclick="closeLayers()">×</button></div>
+  <div class="mb" id="cBody"></div>
+  <div class="mf"><button class="btn" onclick="closeLayers()">取消</button><button class="btn primary" id="cOk">确认</button></div>
+</div>
+<div class="modal" id="mExport">
+  <div class="mh"><span>导出补货建议</span><button class="x" onclick="closeLayers()">×</button></div>
+  <div class="mb" id="xBody"></div>
+  <div class="mf"><button class="btn" onclick="closeLayers()">关闭</button></div>
+</div>
+<div class="drawer" id="dLog">
+  <div class="mh"><span>调整记录</span><button class="x" onclick="closeLayers()">×</button></div>
+  <div class="db" id="lBody"></div>
+</div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script src="suggestions.js"></script>
+</body>
+</html>

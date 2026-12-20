@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>计划参数 - 库存计划系统</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<main>
+  <div class="page-head">
+    <div><h1>计划参数</h1><div class="muted">按门店、商品维护安全库存天数、补货周期和最小起订量。每次保存成功，参数整体形成一个新版本，之后开始的计算批次使用新版本。</div></div>
+    <a class="btn" href="import.html">批量导入</a>
+  </div>
+
+  <div class="card">
+    <div class="stats">
+      <div class="s"><div class="k">当前参数版本</div><div class="v" id="verNow">v38</div><div class="small muted" id="verNote">2026-12-20 10:15:22 · 张敏 · 单条保存</div></div>
+      <div class="s"><div class="k">门店商品</div><div class="v">300</div><div class="small muted">10 个门店 × 30 个商品</div></div>
+      <div class="s"><div class="k">已设参数</div><div class="v" id="cntSet">296</div></div>
+      <div class="s"><div class="k">缺少参数</div><div class="v" style="color:#b45309" id="cntMiss">4</div><div class="small"><a href="params.html?filter=missing">查看</a> <span class="muted">不参与计算</span></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="filters" style="margin-bottom:12px">
+      <label>门店</label><select id="fStore"></select>
+      <label>商品</label><input type="text" id="fProd" placeholder="商品编码或名称" style="width:200px">
+      <label>参数状态</label><select id="fState"><option value="">全部</option><option value="set">已设参数</option><option value="missing">缺少参数</option></select>
+      <span id="r4"></span>
+      <button class="btn primary" id="btnQ">查询</button><button class="btn" id="btnR">重置</button>
+    </div>
+    <div class="table-wrap"><table class="grid">
+      <thead><tr><th>门店</th><th>商品</th><th class="num">安全库存天数</th><th class="num">补货周期（天）</th><th class="num">最小起订量</th><th>最后修改人</th><th>最后修改时间</th><th>操作 <span id="r6"></span></th></tr></thead>
+      <tbody id="tb"></tbody>
+    </table></div>
+    <div class="pager" id="pg"></div>
+  </div>
+</main>
+
+<div class="mask" id="mask"></div>
+<div class="modal" id="mEdit">
+  <div class="mh"><span id="eTitle">编辑参数</span><button class="x" onclick="closeLayers()">×</button></div>
+  <div class="mb">
+    <div class="kv"><div class="k">门店</div><div id="eStore"></div><div class="k">商品</div><div id="eProd"></div></div>
+    <div id="eAlert"></div>
+    <div class="field"><label>安全库存天数 *</label><input type="text" id="eSafety"><div class="hint">0～60 的整数</div><div class="error" id="errSafety"></div></div>
+    <div class="field"><label>补货周期（天）*</label><input type="text" id="eCycle"><div class="hint">1～30 的整数</div><div class="error" id="errCycle"></div></div>
+    <div class="field"><label>最小起订量 *</label><input type="text" id="eMoq"><div class="hint">不小于 0 的整数</div><div class="error" id="errMoq"></div></div>
+  </div>
+  <div class="mf"><button class="btn" onclick="closeLayers()">取消</button><button class="btn primary" id="eSave">保存</button></div>
+</div>
+
+<div class="drawer" id="dHist">
+  <div class="mh"><span>修改历史</span><button class="x" onclick="closeLayers()">×</button></div>
+  <div class="db" id="hBody"></div>
+</div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+renderChrome('params.html');
+var ITEMS = buildItems();
+var page = 1, editing = null, version = CUR_VERSION, flash = null;
+$('fStore').innerHTML = storeOptions();
+$('r4').innerHTML = tbd('R4', '参数列表列出全部 300 个门店商品，包括缺少参数的（标“缺少参数”，可直接设置），可按参数状态筛选');
+$('r6').innerHTML = tbd('R6', '不提供删除参数：门店商品设了参数后不能回到“缺少参数”');
+if (qs('filter') === 'missing') $('fState').value = 'missing';
+if (qs('state') === 'nomatch') $('fProd').value = '酱油礼盒';
+
+function filtered() {
+  var s = $('fStore').value, p = $('fProd').value.trim(), st = $('fState').value;
+  return ITEMS.filter(function (it) {
+    if (s && it.store !== s) return false;
+    if (p && it.prod.indexOf(p) < 0 && it.prodName.indexOf(p) < 0) return false;
+    if (st === 'set' && !it.hasParam) return false;
+    if (st === 'missing' && it.hasParam) return false;
+    return true;
+  });
+}
+function render() {
+  var rows = filtered(), size = 50, h = '';
+  if (!rows.length) {
+    $('tb').innerHTML = '<tr><td colspan="8"><div class="empty"><div class="icon">⌕</div>没有符合条件的门店商品。<br><span class="small">请检查门店、商品条件，或 <a href="params.html">清除条件</a>。参数只能维护系统中已有的门店商品。</span></div></td></tr>';
+    $('pg').innerHTML = ''; return;
+  }
+  rows.slice((page - 1) * size, page * size).forEach(function (it) {
+    var cls = it.key === flash ? 'hl' : (it.hasParam ? '' : 'missing');
+    h += '<tr class="' + cls + '"><td>' + it.store + ' ' + it.storeName + '</td><td>' + it.prod + ' ' + it.prodName + '</td>';
+    if (it.hasParam) {
+      h += '<td class="num">' + it.safety + '</td><td class="num">' + it.cycle + '</td><td class="num">' + it.moq + '</td><td>' + it.updatedBy + '</td><td>' + it.updatedAt + '</td>' +
+        '<td><button class="btn link" data-e="' + it.key + '">编辑</button><button class="btn link" data-h="' + it.key + '">历史</button></td>';
+    } else {
+      h += '<td colspan="3" style="text-align:center"><span class="tag orange">缺少参数，不参与计算</span></td><td>—</td><td>—</td>' +
+        '<td><button class="btn link" data-e="' + it.key + '">设置参数</button></td>';
+    }
+    h += '</tr>';
+  });
+  $('tb').innerHTML = h;
+  $('pg').innerHTML = pager(rows.length, page, size, function (p) { page = p; render(); });
+  document.querySelectorAll('[data-e]').forEach(function (b) { b.onclick = function () { openEdit(b.getAttribute('data-e')); }; });
+  document.querySelectorAll('[data-h]').forEach(function (b) { b.onclick = function () { openHist(b.getAttribute('data-h')); }; });
+}
+function get(key) { for (var i = 0; i < ITEMS.length; i++) if (ITEMS[i].key === key) return ITEMS[i]; }
+
+function openEdit(key) {
+  var it = get(key); editing = it;
+  $('eTitle').textContent = it.hasParam ? '编辑参数' : '设置参数（新建）';
+  $('eStore').textContent = it.store + ' ' + it.storeName; $('eProd').textContent = it.prod + ' ' + it.prodName;
+  $('eSafety').value = it.hasParam ? it.safety : ''; $('eCycle').value = it.hasParam ? it.cycle : ''; $('eMoq').value = it.hasParam ? it.moq : '';
+  $('eAlert').innerHTML = it.hasParam ? '' : '<div class="alert info">这个门店商品还没有参数，目前不参与计算。保存后，之后开始的批次会为它算出补货建议。</div>';
+  clearErr(); openLayer('mEdit');
+}
+function clearErr() { ['Safety', 'Cycle', 'Moq'].forEach(function (f) { $('err' + f).textContent = ''; $('e' + f).classList.remove('err'); }); }
+function check(id, name, min, max) {
+  var v = $('e' + id).value.trim(), msg = '';
+  if (v === '') msg = name + '不能为空';
+  else if (!/^-?\d+$/.test(v)) msg = name + '必须是整数';
+  else if (+v < min || (max != null && +v > max)) msg = max != null ? name + '需在 ' + min + '～' + max + ' 之间' : name + '不能为负数';
+  if (msg) { $('err' + id).textContent = msg + (max != null ? '（允许 ' + min + '～' + max + ' 的整数）' : '（允许不小于 0 的整数）'); $('e' + id).classList.add('err'); }
+  return msg ? null : +v;
+}
+$('eSave').onclick = function () {
+  clearErr();
+  var a = check('Safety', '安全库存天数', 0, 60), b = check('Cycle', '补货周期', 1, 30), c = check('Moq', '最小起订量', 0, null);
+  if (a == null || b == null || c == null) { $('eAlert').innerHTML = '<div class="alert error">保存不成功，请修改标红的字段。参数保持原值。</div>'; return; }
+  var it = editing;
+  if (it.hasParam && it.safety === a && it.cycle === b && it.moq === c) {
+    closeLayers(); toast('没有改动，未保存。参数版本不变。 ' + tbd('R7', '保存时三项都没变：不保存、不产生新版本、不记历史'), 'warn', 5000); return;
+  }
+  var wasNew = !it.hasParam;
+  it.hist = [{ at: '2026-12-20 15:26:40', by: USERS.me, src: '单条保存', ver: version + 1, before: wasNew ? null : [it.safety, it.cycle, it.moq], after: [a, b, c] }].concat(histOf(it));
+  it.safety = a; it.cycle = b; it.moq = c; it.hasParam = true; it.updatedBy = USERS.me; it.updatedAt = '2026-12-20 15:26:40';
+  version++; flash = it.key;
+  $('verNow').textContent = 'v' + version; $('verNote').textContent = '2026-12-20 15:26:40 · 张敏 · 单条保存';
+  document.querySelector('.ver-chip').textContent = 'v' + version;
+  if (wasNew) { $('cntSet').textContent = +$('cntSet').textContent + 1; $('cntMiss').textContent = +$('cntMiss').textContent - 1; }
+  closeLayers(); render();
+  toast('已保存。参数版本 v' + (version - 1) + ' → <b>v' + version + '</b>，之后开始的计算批次使用新值。', 'success', 5000);
+};
+
+function histOf(it) {
+  if (it.hist) return it.hist;
+  if (!it.hasParam) return [];
+  if (it.key === 'S001-P004') return it.hist = [
+    { at: '2026-12-20 10:15:22', by: USERS.me, src: '单条保存', ver: 38, before: [7, it.cycle, 24], after: [it.safety, it.cycle, it.moq] },
+    { at: '2026-12-19 16:48:03', by: USERS.me, src: '导入：参数调整_1219.xlsx 第 5 行', ver: 37, before: [7, it.cycle, 12], after: [7, it.cycle, 24] },
+    { at: '2026-12-08 11:20:47', by: USERS.other, src: '单条保存', ver: 19, before: [5, it.cycle, 12], after: [7, it.cycle, 12] },
+    { at: '2026-12-01 09:02:15', by: USERS.other, src: '导入：初始参数.csv 第 4 行', ver: 1, before: null, after: [5, it.cycle, 12] }
+  ];
+  return it.hist = [
+    { at: it.updatedAt + ':08', by: it.updatedBy, src: '单条保存', ver: 30, before: [it.safety + 2, it.cycle, it.moq], after: [it.safety, it.cycle, it.moq] },
+    { at: '2026-12-01 09:02:15', by: USERS.other, src: '导入：初始参数.csv', ver: 1, before: null, after: [it.safety + 2, it.cycle, it.moq] }
+  ];
+}
+function cell(h, i) {
+  var b = h.before ? h.before[i] : null, a = h.after[i];
+  if (h.before && b === a) return '<td class="num muted">' + a + '</td>';
+  return '<td class="num">' + (b == null ? '<span class="muted">（空）</span>' : '<span class="strike">' + b + '</span>') + ' → <b>' + a + '</b></td>';
+}
+function openHist(key) {
+  var it = get(key), hs = histOf(it);
+  var h = '<div class="kv"><div class="k">门店</div><div>' + it.store + ' ' + it.storeName + '</div><div class="k">商品</div><div>' + it.prod + ' ' + it.prodName + '</div></div>' +
+    '<div class="small muted" style="margin-bottom:8px">按时间倒序，共 ' + hs.length + ' 条。改前值为空表示新建参数。 ' + tbd('R5', '历史显示该门店商品的全部记录（不限时间），并标出来源（单条保存或导入的文件名与行号）和生成的参数版本') + '</div>' +
+    '<table class="grid"><thead><tr><th>修改时间</th><th>修改人</th><th>来源</th><th>参数版本</th><th class="num">安全库存天数</th><th class="num">补货周期</th><th class="num">最小起订量</th></tr></thead><tbody>';
+  hs.forEach(function (x) { h += '<tr><td>' + x.at + '</td><td>' + x.by + '</td><td>' + x.src + '</td><td>v' + x.ver + '</td>' + cell(x, 0) + cell(x, 1) + cell(x, 2) + '</tr>'; });
+  h += '</tbody></table>';
+  if (!hs.length) h += '<div class="empty">还没有修改记录</div>';
+  $('hBody').innerHTML = h; openLayer('dHist');
+}
+
+$('btnQ').onclick = function () { page = 1; render(); };
+$('btnR').onclick = function () { $('fStore').value = ''; $('fProd').value = ''; $('fState').value = ''; page = 1; render(); };
+$('mask').onclick = closeLayers;
+render();
+
+var demo = qs('demo');
+if (demo === 'edit-error') { openEdit('S001-P004'); $('eSafety').value = '75'; $('eCycle').value = ''; $('eMoq').value = '-5'; $('eSave').onclick(); }
+if (demo === 'create') { $('fState').value = 'missing'; render(); openEdit('S003-P017'); }
+if (demo === 'saved') { openEdit('S001-P004'); $('eSafety').value = '10'; $('eSave').onclick(); }
+if (demo === 'history') openHist('S001-P004');
+</script>
+</body>
+</html>

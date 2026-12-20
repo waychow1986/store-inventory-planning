@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>参数导入 - 库存计划系统</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<main>
+  <div class="page-head">
+    <div><h1>参数导入</h1><div class="muted">上传 Excel（.xlsx）或 CSV 文件批量设置参数。系统先整体校验：全部通过才一次生效；有任何一行出错，所有参数保持导入前不变。</div></div>
+    <a class="btn" href="params.html">返回计划参数</a>
+  </div>
+
+  <div class="two-col">
+    <div>
+      <div class="steps" id="steps"></div>
+      <div class="card" id="upCard">
+        <div class="drop">
+          <div class="big">选择要导入的文件</div>
+          <div class="small" style="margin-bottom:12px">支持 .xlsx、.csv <span id="r8"></span></div>
+          <input type="file" id="file" accept=".xlsx,.csv">
+        </div>
+        <div id="picked" style="margin-top:12px"></div>
+        <div style="margin-top:12px;display:flex;gap:10px;align-items:center">
+          <button class="btn primary" id="btnGo" disabled>开始校验并导入</button>
+          <span class="small" style="border:1px dashed #b49b4a;background:#fffdf5;padding:2px 8px;border-radius:4px">原型模拟校验结果：
+            <select id="sim" style="height:24px;font-size:12px"><option value="errors">有错误行</option><option value="success">全部通过</option><option value="emptyfile">文件为空</option><option value="missingcol">缺少必需的列</option></select></span>
+        </div>
+      </div>
+      <div id="result"></div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2>文件格式</h2>
+        <div class="small" style="line-height:1.9">
+          第一行为表头，必须包含以下 5 列 <span id="r9"></span>：
+          <table class="grid" style="margin:6px 0 10px"><thead><tr><th>列名</th><th>要求</th></tr></thead><tbody>
+            <tr><td>门店编码</td><td>系统中已有的门店，如 S001</td></tr>
+            <tr><td>商品编码</td><td>系统中已有的商品，如 P004</td></tr>
+            <tr><td>安全库存天数</td><td>0～60 的整数</td></tr>
+            <tr><td>补货周期</td><td>1～30 的整数</td></tr>
+            <tr><td>最小起订量</td><td>不小于 0 的整数</td></tr>
+          </tbody></table>
+          · 文件中出现的门店商品新增或覆盖参数，没出现的保持不变。<br>
+          · 同一门店商品在文件中出现多次算错误。<br>
+          · 导入成功后参数版本加一；已经开始的计算批次仍按它开始时的版本计算。
+        </div>
+        <div style="margin-top:10px;display:flex;gap:8px"><button class="btn sm" onclick="toast('原型：下载模板 参数导入模板.xlsx')">下载 .xlsx 模板</button><button class="btn sm" onclick="toast('原型：下载模板 参数导入模板.csv')">下载 .csv 模板</button></div>
+      </div>
+      <div class="card">
+        <h2>最近导入 <span id="r12"></span></h2>
+        <table class="grid"><thead><tr><th>时间</th><th>文件</th><th>结果</th></tr></thead><tbody id="recent"></tbody></table>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+renderChrome('import.html');
+$('r8').innerHTML = tbd('R8', '单个文件不超过 10 MB、5,000 行数据（300 个门店商品绰绰有余），超过时整体不生效并提示');
+$('r9').innerHTML = tbd('R9', '表头用中文列名（与模板一致），列的顺序不限；多出来的列忽略不报错');
+$('r12').innerHTML = tbd('R12', '页面保留最近的导入记录：时间、导入人、文件名、结果、生效后的参数版本');
+var RECENT = [
+  ['2026-12-19 16:48', '参数调整_1219.xlsx', '<span class="tag green">成功</span> 120 行 → v37', USERS.me],
+  ['2026-12-19 16:41', '参数调整_1219.xlsx', '<span class="tag red">未生效</span> 3 行有错', USERS.me],
+  ['2026-12-15 10:05', '新品参数.csv', '<span class="tag green">成功</span> 30 行 → v29', USERS.other],
+  ['2026-12-01 09:02', '初始参数.csv', '<span class="tag green">成功</span> 292 行 → v1', USERS.other]
+];
+function renderRecent() { $('recent').innerHTML = RECENT.map(function (r) { return '<tr><td>' + r[0] + '<div class="small muted">' + r[3] + '</div></td><td style="white-space:normal">' + r[1] + '</td><td>' + r[2] + '</td></tr>'; }).join(''); }
+renderRecent();
+
+function steps(st) {
+  var s = [['1 上传文件', ''], ['2 整体校验', ''], ['3 一次生效', '']];
+  if (st === 'picked') s[0][1] = 'on';
+  else if (st === 'validating') { s[0][1] = 'done'; s[1][1] = 'on'; }
+  else if (st === 'success') { s[0][1] = 'done'; s[1][1] = 'done'; s[2][1] = 'done'; }
+  else if (st) { s[0][1] = 'done'; s[1][1] = 'bad'; }
+  else s[0][1] = 'on';
+  $('steps').innerHTML = s.map(function (x) { return '<span class="st ' + x[1] + '">' + x[0] + '</span>'; }).join('<span class="muted">›</span>');
+}
+function fileCard(name, info) { return '<div class="filecard"><div class="ico" style="background:' + (/\.csv$/.test(name) ? '#2563eb' : /\.xlsx$/.test(name) ? '#1e7b34' : '#9ca3af') + '">' + (name.split('.').pop().toUpperCase().slice(0, 4)) + '</div><div><div>' + esc(name) + '</div><div class="small muted">' + info + '</div></div></div>'; }
+var NOCHANGE = '所有参数保持导入前不变，没有产生新的参数版本，也没有新增修改历史。';
+
+var ERRS = [
+  [3, 'S002', 'P031', '商品编码', '商品不存在'],
+  [7, 'S004', 'P010', '安全库存天数', '需在 0～60 之间，当前为 75'],
+  [12, 'S011', 'P001', '门店编码', '门店不存在'],
+  [18, 'S006', 'P012', '补货周期', '需在 1～30 之间，当前为 0'],
+  [18, 'S006', 'P012', '最小起订量', '不能为负数，当前为 -6'],
+  [25, 'S001', 'P004', '门店编码 + 商品编码', '同一门店商品在文件中重复出现（第 25、61 行）'],
+  [61, 'S001', 'P004', '门店编码 + 商品编码', '同一门店商品在文件中重复出现（第 25、61 行）'],
+  [44, 'S007', 'P020', '安全库存天数', '必须是整数，当前为 7.5'],
+  [80, 'S009', 'P003', '最小起订量', '不能为空'],
+  [97, 'S010', 'P026', '补货周期', '必须是整数，当前为 “一周”'],
+  [126, 'S003', 'P017', '安全库存天数', '需在 0～60 之间，当前为 -1']
+];
+
+function show(st, name) {
+  steps(st);
+  var r = '';
+  if (st === 'validating') {
+    r = '<div class="card">' + fileCard(name, '128 行数据') + '<div style="margin-top:14px"><span class="spin"></span>正在整体校验，请稍候……校验完成前参数不会有任何变化。</div></div>';
+  } else if (st === 'errors') {
+    r = '<div class="card"><div class="alert error"><b>导入未生效：</b>128 行中有 <b>10 行</b>不合规，共 <b>11 个错误</b>（已全部列出）。' + NOCHANGE + '请修改文件后重新上传。</div>' +
+      fileCard(name, '128 行数据 · 2026-12-20 15:31 上传') +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin:14px 0 8px"><b>错误清单</b><button class="btn sm" onclick="toast(\'原型：下载错误清单 参数调整_1220_错误清单.xlsx\')">下载错误清单</button></div>' +
+      '<div class="small muted" style="margin-bottom:6px">' + tbd('R11', '错误清单可下载为文件（行号、列、原因、原值），方便对照修改') + '</div>' +
+      '<table class="grid"><thead><tr><th class="num">行号</th><th>门店编码</th><th>商品编码</th><th>出错的列</th><th>原因</th></tr></thead><tbody>' +
+      ERRS.map(function (e) { return '<tr><td class="num">' + e[0] + '</td><td>' + e[1] + '</td><td>' + e[2] + '</td><td>' + e[3] + '</td><td style="white-space:normal;color:#b42318">' + e[4] + '</td></tr>'; }).join('') +
+      '</tbody></table><div class="small muted" style="margin-top:8px">行号按文件中的行计算，表头为第 1 行。</div></div>';
+  } else if (st === 'badtype') {
+    r = '<div class="card"><div class="alert error"><b>导入未生效：</b>文件类型不支持。只能上传 .xlsx 或 .csv 文件（不支持 .xls、.txt 等）。' + NOCHANGE + '</div>' + fileCard(name, '') + '</div>';
+  } else if (st === 'emptyfile') {
+    r = '<div class="card"><div class="alert error"><b>导入未生效：</b>文件中没有数据行（只有表头或完全为空）。' + NOCHANGE + '</div>' + fileCard(name, '0 行数据') + '</div>';
+  } else if (st === 'missingcol') {
+    r = '<div class="card"><div class="alert error"><b>导入未生效：</b>缺少必需的列：<b>补货周期</b>、<b>最小起订量</b>。表头需要包含 门店编码、商品编码、安全库存天数、补货周期、最小起订量。' + NOCHANGE + '</div>' + fileCard(name, '表头：门店编码, 商品编码, 安全库存天数, 补货天数') + '</div>';
+  } else if (st === 'success') {
+    r = '<div class="card"><div class="alert success"><b>导入成功，已一次生效。</b>参数版本 v38 → <b>v39</b>。之后开始的计算批次使用 v39。</div>' + fileCard(name, '128 行数据 · 2026-12-20 15:33 导入 · 张敏') +
+      '<div class="stats" style="margin:16px 0 6px"><div class="s"><div class="k">文件行数</div><div class="v">128</div></div><div class="s"><div class="k">新建参数</div><div class="v">2</div><div class="small muted">原来缺少参数</div></div><div class="s"><div class="k">修改参数</div><div class="v">103</div></div><div class="s"><div class="k">与现值相同</div><div class="v">23</div><div class="small muted">不记历史 ' + tbd('R10', '文件中与现值完全相同的行算通过，但不记修改历史；如果整个文件都与现值相同，不产生新版本，提示“没有改动”') + '</div></div></div>' +
+      '<div class="small" style="margin:8px 0">105 个门店商品的修改历史各新增一条，来源记为“导入：' + esc(name) + ' 第 N 行”。</div>' +
+      '<a class="btn primary" href="params.html">去计划参数查看</a> <a class="btn" href="import.html">再导入一个文件</a></div>';
+  }
+  $('result').innerHTML = r;
+  $('upCard').style.display = (st && st !== 'picked') ? 'none' : '';
+  if (st && st !== 'picked' && st !== 'validating' && st !== 'success') $('result').insertAdjacentHTML('beforeend', '<a class="btn primary" href="import.html">重新选择文件</a>');
+}
+
+var st = qs('state'), defaultName = { badtype: '参数调整_1220.xls', emptyfile: '参数调整_空.csv', missingcol: '参数调整_1220.csv' }[st] || '参数调整_1220.xlsx';
+if (st) show(st, defaultName); else steps('');
+if (st === 'success') { RECENT.unshift(['2026-12-20 15:33', defaultName, '<span class="tag green">成功</span> 128 行 → v39', USERS.me]); renderRecent(); document.querySelector('.ver-chip').textContent = 'v39'; }
+if (st === 'errors') { RECENT.unshift(['2026-12-20 15:31', defaultName, '<span class="tag red">未生效</span> 10 行有错', USERS.me]); renderRecent(); }
+
+$('file').onchange = function () {
+  var f = this.files[0]; if (!f) return;
+  $('picked').innerHTML = fileCard(f.name, Math.max(1, Math.round(f.size / 1024)) + ' KB');
+  $('btnGo').disabled = false; steps('picked');
+};
+$('btnGo').onclick = function () {
+  var name = $('file').files[0].name;
+  if (!/\.(xlsx|csv)$/i.test(name)) { show('badtype', name); return; }
+  show('validating', name);
+  setTimeout(function () { show($('sim').value, name); if ($('sim').value === 'success') document.querySelector('.ver-chip').textContent = 'v39'; }, 1500);
+};
+</script>
+</body>
+</html>
