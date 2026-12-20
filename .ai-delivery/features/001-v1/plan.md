@@ -3,7 +3,7 @@
 ## 0. 目标与依据
 
 - 目标：按已接受的意图（第 2 版，AC1～AC21）与已接受的规格 `spec.md`（FR-001～FR-101、BR、ER、SP、QB、AC 细化与 AC-101～AC-110、LF-001～LF-019），从零建成一个网页系统：React 前端 + Spring Boot 后端，MySQL、Redis、RabbitMQ、PowerJob、MinIO 按客户约束使用。
-- 依据：意图、规格、已批准原型 `prototype/`（提交 0b0a459）、人的决定 R1～R24（GR-d130e6ece1cd478a914af8766091918e:1）、人的答案 Q-1、Q-2、技术负责人对计划审查问题的决定 DC-HT-DLV-20261220-8BA81CA6EAF3-0003、-0004 与 -0005、计划审查意见（处理见第 14 节）、项目宪章（`AGENTS.md`）、组织约定（`/etc/claude-code/CLAUDE.md`）。仓库中没有系统现状文件，也没有已有代码；本计划写的全部是新增。
+- 依据：意图、规格、已批准原型 `prototype/`（提交 0b0a459）、人的决定 R1～R24（GR-d130e6ece1cd478a914af8766091918e:1）、人的答案 Q-1、Q-2、技术负责人对计划审查问题的决定 DC-HT-DLV-20261220-8BA81CA6EAF3-0003、-0004 与 -0005、技术负责人退回意见 GR-7bff94f11d1e430587cc4011c22e2849:1（平台新能力：服务 `additionalPorts`、依赖容器回连服务端口、依赖 `env` 引用其他依赖、依赖容器 `command`/`args`）、计划审查意见（处理见第 14 节）、项目宪章（`AGENTS.md`）、组织约定（`/etc/claude-code/CLAUDE.md`）。仓库中没有系统现状文件，也没有已有代码；本计划写的全部是新增。
 - 本计划不改变规格中的任何产品行为；规格中发现的问题写在第 9 节风险中，由技术负责人决定。
 
 回退方式：本次是首次上线，没有旧版本可回到。出问题时按以下顺序撤回：① 在 PowerJob 控制台停用（不删除）任务 `daily-inventory-plan`，避免 02:00 继续触发；② 下线 `web`、`api` 两个服务（或回退合并提交后重新部署）；③ 依赖中的数据留下不删：MySQL 库 `inventory_planning`（账号、参数、版本、历史、批次、建议、导入与导出记录）、MinIO 桶中的导入原始文件与导出文件、RabbitMQ 中未消费的消息、Redis 中的缓存与会话（可随时清除）。重新上线时 Flyway 按已执行的版本继续，不重建数据。已经被下载的导出文件撤不回（文件已离开系统）。
@@ -17,7 +17,7 @@
                                                                    │  ├─ RabbitMQ：invplan.calc.request（批次计算请求）/ invplan.calc.result（计算结果）
                                                                    │  ├─ MinIO：导入原始文件、导出 .xlsx
                                                                    │  └─ PowerJob：内嵌 worker（:27777，HTTP 协议），处理器触发定时计算
-PowerJob server ──定时 02:00 派发──> api 内嵌 worker ──> 创建定时批次
+PowerJob server ──定时 02:00 派发（回连 api:27777，部署声明 additionalPorts）──> api 内嵌 worker ──> 创建定时批次
 ```
 
 - 两个服务：`web`（对外）只放前端静态文件并把 `/api/` 同源转发给 `api`，前后端分离走 REST（客户约束）；同源后登录会话用 Cookie，不需要跨域配置。`api` 不对外。
@@ -37,7 +37,7 @@ PowerJob server ──定时 02:00 派发──> api 内嵌 worker ──> 创�
 | 4 | 参数维护：列表/查找/统计、单条保存与校验、没有改动、版本、修改历史；前端参数页、编辑弹框、历史抽屉 | `.../param/**`、`web/src/pages/ParamsPage.tsx`、`web/src/components/ParamEditDialog.tsx`、`web/src/components/ParamHistoryDrawer.tsx` | AC1～AC3、FR-010～FR-022、FR-040 |
 | 5 | 参数导入：上传到 MinIO、整体校验、逐行错误、一次生效、错误清单下载、模板、最近导入；前端导入页 | `.../paramimport/**`、`.../storage/ObjectStorage.java`、`web/src/pages/ImportPage.tsx` | AC4～AC6、FR-030～FR-038、AC-105、AC-106 |
 | 6 | 批次与计算：手动触发与确认框信息、单批互斥、计算请求/计算/结果消息、幂等写入、30 分钟超时、参数缓存；前端批次页与 10 秒刷新 | `.../batch/**`、`.../calc/**`、`.../cache/ParamVersionCache.java`、`.../messaging/**`、`web/src/pages/BatchesPage.tsx` | AC8～AC13、AC17、AC18、AC-101、AC-102、FR-041、FR-050～FR-062 |
-| 7 | 定时调度：PowerJob 应用注册、任务创建/更新、内嵌 worker、处理器、定时“已跳过”；调度信息接口 | `.../schedule/**` | AC7、AC18 |
+| 7 | 定时调度：PowerJob 应用注册、任务创建/更新、内嵌 worker（27777）、处理器、定时“已跳过”；调度信息接口。开发环境只自测注册、建任务、`nextTriggerTime`、worker 在线；server 派发回连 worker 在第 8 步测试环境证明（R-1、H-1），开发环境连不通不改设计、不删 PowerJob | `.../schedule/**` | AC7、AC18 |
 | 8 | 补货建议：批次下拉、统计、列表/筛选、调整、确认、批量确认、调整记录、较早批次只读；前端建议页 | `.../suggestion/**`、`web/src/pages/SuggestionsPage.tsx`、`web/src/components/AdjustDialog.tsx`、`ConfirmDialog.tsx`、`AdjustmentLogDrawer.tsx` | AC14、AC15、AC21、AC-103、AC-104、AC-108、AC-109、FR-070～FR-082 |
 | 9 | 导出：生成 .xlsx 存 MinIO、下载链接、登录后继续下载、1 小时失效页；前端导出弹框与下载页 | `.../export/**`、`web/src/pages/ExportDownloadPage.tsx`、`web/src/components/ExportDialog.tsx` | AC16、FR-090～FR-093 |
 | 10 | 测试环境造数入口（令牌门控）与测试环境准备脚本 | `.../testsupport/**`、`e2e/scripts/setup-test-env.sh` | 第 7 节 |
@@ -233,7 +233,7 @@ PowerJob server ──定时 02:00 派发──> api 内嵌 worker ──> 创�
 
 - 应用名 `inventory-planning`，口令 `AIDH_SECRET_POWERJOB_APP_PASSWORD`。启动后（异步，失败每 30 秒重试，不影响健康检查）：用 OpenAPI 断言应用；应用不存在时以 `ADMIN_USERNAME`/`ADMIN_PASSWORD` 经 `POST /auth/thirdPartyLoginDirect`（`loginType=PWJB`）登录后调 `POST /appInfo/save` 创建应用。
 - 任务 `daily-inventory-plan`：`timeExpressionType=CRON`，`timeExpression` = `AIDH_CONFIG_CALC_SCHEDULE_CRON`（缺省 `0 0 2 * * ?`），`executeType=STANDALONE`，`processorType=BUILT_IN`，`processorInfo` = 处理器类全名，`maxInstanceNum=1`，`instanceRetryNum=0`，`taskRetryNum=0`，启用。按名称查找，不存在则建，cron 不一致则更新。
-- worker：`protocol=HTTP`，端口 27777，`serverAddress=[AIDH_DEP_POWERJOB_ADDRESS]`，`storeStrategy=MEMORY`，`allowLazyConnectServer=true`。
+- worker：`protocol=HTTP`，端口 27777（监听全部网卡；部署声明 `api` 的 `additionalPorts: [27777]`，平台放行依赖容器回连），`serverAddress=[AIDH_DEP_POWERJOB_ADDRESS]`，`storeStrategy=MEMORY`，`allowLazyConnectServer=true`。worker 向 server 上报的地址取 PowerJob 自动探测的本机地址（容器 IP）+ 27777；server 按这个地址派发。
 - 处理器 `ScheduledCalcProcessor`：调用触发服务 `triggerScheduled(powerJobInstanceId)`；返回 `ProcessResult(true, "created {batchNo}" | "skipped, active {batchNo}")`。同一 `powerJobInstanceId` 重复派发只产生一条记录（唯一键）。
 
 ## 4. 数据模型（MySQL，`V1__schema.sql`）
@@ -356,7 +356,7 @@ MinIO 对象：`imports/{yyyy}/{MM}/{importUuid}/{原文件名}`；`exports/{exp
 ### 6.2 部署声明（`docs/deployment.json`，schemaVersion 2）
 
 - 服务 `web`：构建 `web/Dockerfile`（node:22 构建 → `nginxinc/nginx-unprivileged:1.27-alpine`，`USER 101`），端口 8080，`healthPath=/healthz`（nginx 直接返回 200），对外。nginx 用模板把 `/api/` 反向代理到 `${AIDH_SERVICE_API_URL}`，`client_max_body_size 12m`（超出时按 3.5 导入规则第 6 条返回 JSON 错误体），其余路径回落到 `index.html`。`/api/admin/` 仍然转发（测试环境准备命令只能访问 `web` 的对外地址，见 D-8），保护靠 3.2 的常量时间令牌比较。
-- 服务 `api`：构建 `api/Dockerfile`（`mcr.microsoft.com/openjdk/jdk:21-ubuntu` 构建 → `mcr.microsoft.com/openjdk/jdk:21-distroless` 运行，`USER 10001`，`TZ=Asia/Shanghai`），端口 8080，`healthPath=/actuator/health`（只暴露 health，不显示细节；包含 db、redis、rabbit），不对外。
+- 服务 `api`：构建 `api/Dockerfile`（`mcr.microsoft.com/openjdk/jdk:21-ubuntu` 构建 → `mcr.microsoft.com/openjdk/jdk:21-distroless` 运行，`USER 10001`，`TZ=Asia/Shanghai`），端口 8080，`additionalPorts: [27777]`（内嵌 PowerJob worker，只供 PowerJob server 派发任务回连，不对外、不做健康检查），`healthPath=/actuator/health`（只暴露 health，不显示细节；包含 db、redis、rabbit），不对外。正式环境改用客户 PowerJob 时，客户网络需放通 PowerJob server 到 `api` 的 27777。
 - `testEnvironmentSetupCommands`：`bash e2e/scripts/setup-test-env.sh`——用 `ADMIN_API_TOKEN` 经 `AIDH_SERVICE_WEB_URL` 调 `PUT /api/admin/planners/{loginName}` 建（或更新）两个核验账号，可重复执行、只建不清。
 - `testIdentities`：`E2E_PLANNER_A_PASSWORD`、`E2E_PLANNER_B_PASSWORD`、`TEST_SUPPORT_TOKEN`（与依赖声明中 testOnly 机密同名同值，测试环境中服务与核验各自注入一份）。
 - 不声明 `fullEndToEndCommands`：本交付的端到端用例即项目全部端到端用例，经 `functionalTests` 执行一次；两处都写会让两组用例同时操作同一测试环境，与“同一时间只允许一批计算”冲突。
@@ -446,8 +446,8 @@ MinIO 对象：`imports/{yyyy}/{MM}/{importUuid}/{原文件名}`；`exports/{exp
 
 | 编号 | 风险 | 证据 | 处理 |
 |---|---|---|---|
-| R-1 | **PowerJob server 派发任务需要反向连到 `api` 内嵌 worker 的 27777 端口**，而测试环境“入站只到对外服务端口与服务之间声明的端口”，部署声明每个服务只能声明一个端口；开发环境中 PowerJob dev 实例连回 Agent Pod 同样可能不通。连不通时 02:00 定时计算（AC7）与“已跳过”记录（AC18 后半）不会发生 | PowerJob 5.1.7 源码 `PowerJobWorkerConfig`：worker 监听端口（默认 27777），server 按 worker 上报的地址派发；`runtime/candidate.md` 网络规则 | 待验证假设 H-1，后备做法见第 10 节。定时触发逻辑与 PowerJob 适配层分离（处理器只调用触发服务），换调度方式只动适配层 |
-| R-2 | PowerJob 官方镜像以 root 运行、默认要求外部 MySQL；本计划用 65534 运行、`user.home=/data/home`、核心库改为内置 H2 文件库，未在本环境实测 | 官方 `powerjob-server/docker/Dockerfile` 无 `USER`、日志写 `~/powerjob`；`application-product.properties` 指向 MySQL；server 的 pom 含 H2 | 待验证假设 H-2，第 6 步探测会暴露启动失败；后备见第 10 节 |
+| R-1 | PowerJob server 派发任务要反向连到 `api` 内嵌 worker 的 27777 端口。部署声明已为 `api` 写 `additionalPorts: [27777]`，平台放行本交付依赖容器回连服务的 `port` 与 `additionalPorts`（测试环境与模拟运行环境）；剩余风险：① 这是平台新上线的能力，本交付尚未实际跑通；② worker 上报给 server 的是自动探测的容器地址，若探测到的地址不是可回连的那一个，派发仍会失败；③ 开发环境（编码会话自测）中依赖回连任务 Pod 暂不放行，派发在开发环境必然失败，只能在第 8 步测试环境证明。派发不通时 02:00 定时计算（AC7）与“已跳过”记录（AC18 后半）不会发生 | 技术负责人退回意见 GR-7bff94f11d1e430587cc4011c22e2849:1；PowerJob 5.1.7 `PowerJobWorkerConfig`：worker 监听端口（默认 27777），server 按 worker 上报的地址派发 | 待验证假设 H-1，后备做法见第 10 节。第 7 步在开发环境只证明不需要回连的部分（注册、建任务、`nextTriggerTime`、worker 心跳在线），派发不通不改设计、不删 PowerJob；派发由第 8 步测试环境的 `batches.spec.ts` 证明。定时触发逻辑与 PowerJob 适配层分离（处理器只调用触发服务） |
+| R-2 | PowerJob 官方镜像以 root 运行、默认要求外部 MySQL；本计划用 65534 运行、`user.home=/data/home`、核心库用内置 H2 文件库（不改连 MySQL，理由见 D-19），未在本环境实测 | 官方 `powerjob-server/docker/Dockerfile` 无 `USER`、日志写 `~/powerjob`；`application-product.properties` 指向 MySQL；server 的 pom 含 H2 | 待验证假设 H-2，第 6 步探测会暴露启动失败；后备见第 10 节（含改用独立 MySQL 容器作 PowerJob 核心库） |
 | R-3 | MySQL 官方镜像初始化要求数据目录为空，若平台存储卷根目录带 `lost+found`，首次启动失败 | MySQL 8 `--initialize` 对非空数据目录报错；平台说明“挂载路径根目录属主不是该用户” | 待验证假设 H-3 |
 | R-4 | MinIO 官方镜像默认命令不带 `server` 参数、依赖声明不能传启动参数；改用的 `bitnamilegacy/minio` 已停止更新，镜像标签存在性未在本环境确认（Docker Hub 不可达） | 官方 `dockerscripts/docker-entrypoint.sh` 与 `CMD ["minio"]` | 待验证假设 H-4；正式环境建议客户提供 MinIO |
 | R-5 | Redis 平台容器不设口令（官方镜像只能经启动参数设口令）；网络层只放行本项目服务 | 官方镜像无口令环境变量 | 接受；客户提供且要求口令的 Redis 需回到编码计划增加接入字段 |
@@ -466,8 +466,8 @@ MinIO 对象：`imports/{yyyy}/{MM}/{importUuid}/{原文件名}`；`exports/{exp
 
 | 编号 | 假设 | 何时验证 | 验证失败时的后备做法 |
 |---|---|---|---|
-| H-1 | PowerJob server 能连到 `api` 内嵌 worker 上报的地址与 27777 端口（开发：Agent Pod；测试：`api` 容器） | 实现第 7 步：开发环境中经 OpenAPI `runJob` 后看实例是否派发成功；测试环境由端到端 `batches.spec.ts` 的定时用例证明 | 实现会话提交已做的改动后以 `replan` 结束，回到编码计划以 `decide`（technical）交技术负责人，选项：① 平台为 `api` 放通来自 PowerJob 的 27777 入站；② 改用客户提供的 PowerJob 并由客户网络放通；③ 02:00 定时改由应用内调度触发（偏离客户“PowerJob 做定时调度”的约束，需人同意）。不自行换调度方式 |
-| H-2 | `powerjob/powerjob-server:5.1.7` 镜像标签存在；以 65534 运行、`-Duser.home=/data/home`、H2 文件核心库（`MODE=MySQL`）能启动；环境变量 `OMS_AUTH_INITILIAZE_ADMIN_PASSWORD` 设定内置管理员 `ADMIN` 的口令；`/auth/thirdPartyLoginDirect` + `/appInfo/save` 能建应用 | 第 6 步探测（登录成功即证明前三项）；第 7 步实现 | 镜像或 H2 不可用：在依赖与机密任务中改为客户提供的 PowerJob；建应用接口不可用：由客户在 PowerJob 控制台预建应用 `inventory-planning`（口令同 `POWERJOB_APP_PASSWORD`），应用启动时只断言不创建 |
+| H-1 | 测试环境中 PowerJob 容器能按 worker 上报的地址（自动探测的 `api` 容器地址 + 27777）派发任务到 `api` 内嵌 worker | 第 8 步测试环境：端到端 `batches.spec.ts` 经 `scheduled-trigger`（OpenAPI `runJob`）后出现“定时”批次，以及活动批次存在时出现“已跳过”记录。第 7 步开发环境只验证注册、建任务、`nextTriggerTime` 与 worker 在 PowerJob 中显示在线（都是 `api` 主动外连）；开发环境派发失败是平台暂不放行回连任务 Pod 的已知情况，不算假设失败 | ① 测试环境派发失败且 PowerJob 实例日志显示连不上上报地址：worker 改为上报 `AIDH_SERVICE_API_URL` 的主机名 + 27777（PowerJob worker 的外部地址属性 `powerjob.network.external.address`，5.1.7 中的确切键名在实现第 7 步核对），只改 PowerJob 适配层，不改接口、依赖与部署声明；② 改后仍不通（平台网络未按 `additionalPorts` 放行）：实现会话提交已做的改动后以 `replan` 结束，回到编码计划以 `decide`（technical）交技术负责人，选项：平台排查放行；改用客户提供的 PowerJob 并由客户网络放通；02:00 定时改由应用内调度触发（偏离客户“PowerJob 做定时调度”的约束，需人同意）。不自行换调度方式 |
+| H-2 | `powerjob/powerjob-server:5.1.7` 镜像标签存在；以 65534 运行、`-Duser.home=/data/home`、H2 文件核心库（`MODE=MySQL`）能启动；环境变量 `OMS_AUTH_INITILIAZE_ADMIN_PASSWORD` 设定内置管理员 `ADMIN` 的口令；`/auth/thirdPartyLoginDirect` + `/appInfo/save` 能建应用 | 第 6 步探测（登录成功即证明前三项）；第 7 步实现 | 镜像不可用：在依赖与机密任务中改为客户提供的 PowerJob；H2 核心库不能启动：以 `replan` 回到编码计划，在依赖声明中新增独立的 MySQL 容器依赖 `powerjob-db`（`mysql:8.4`，库 `powerjob`，平台生成口令），PowerJob 容器的 `env` 经 `{{dependency.powerjob-db.ADDRESS}}`、`{{dependency.powerjob-db.PASSWORD}}` 等引用它（PowerJob 官方支持 MySQL），不与业务库 `inventory_planning` 共用；建应用接口不可用：由客户在 PowerJob 控制台预建应用 `inventory-planning`（口令同 `POWERJOB_APP_PASSWORD`），应用启动时只断言不创建 |
 | H-3 | `mysql:8.4` 以 999 运行、存储挂在 `/var/lib/mysql` 时能完成首次初始化 | 第 6 步探测 | 在依赖与机密任务中改用客户提供的 MySQL；或回到编码计划把镜像换成数据目录可设在子目录的发行版 |
 | H-4 | `bitnamilegacy/minio:2025.7.23` 存在，以 1001:1001 运行、`MINIO_DATA_DIR=/bitnami/minio/data` 可写并自动建桶 | 第 6 步探测 | 改为客户提供的 MinIO；应用启动时自行建桶，不依赖镜像建桶 |
 | H-5 | PowerJob worker 5.1.7 可在 Spring Boot 3 中手工装配（`PowerJobSpringWorker` Bean），不依赖 starter 的自动配置 | 实现第 7 步 | 改用 `powerjob-worker-spring-boot-starter` 5.1.7 并按其属性配置；行为不变 |
@@ -495,6 +495,7 @@ MinIO 对象：`imports/{yyyy}/{MM}/{importUuid}/{原文件名}`；`exports/{exp
 | D-16 | 文件损坏时提示“文件无法读取，请确认是有效的 .xlsx 或 .csv 文件”（`UNREADABLE`）；0 字节或没有任何非空行的文件先于“读不了”“缺列”判为 `EMPTY` | 技术负责人决定 DC-HT-DLV-20261220-8BA81CA6EAF3-0003；FR-033“完全为空”的提示 |
 | D-17 | 计算消费者与结果消费者出错时先发失败结果、再退到数据库条件更新，最后才进死信 | FR-057 要求非超时失败显示“计算未完成…”；只依赖 30 分钟超时会挡住后续计算并显示错误原因 |
 | D-18 | “带 Cookie 但会话不存在”判为登录已过期，而不是把 Redis 会话保留期放长 | 覆盖任意长时间离开（含 Redis 被清空），不让过期会话长期占用 Redis；退出时清 Cookie，不会误报 |
+| D-19 | PowerJob server 的核心库继续用容器自带的 H2 文件库，不改连 `mysql` 依赖 | 客户约束是“MySQL 存业务数据”，调度元数据不是业务数据；`mysql` 依赖的应用账号只对 `inventory_planning` 有权限（宪章最小权限），给 PowerJob 单独建库需要 root 口令，与业务库共用则会把 PowerJob 的表混进 Flyway 管理的库；这个 PowerJob 容器只用于开发与测试，正式环境建议用客户现有 PowerJob 集群（自带存储），“方便以后并入现有体系”由应用只用 PowerJob 标准 OpenAPI 与 worker 保证，与 server 用什么存储无关。H2 不可用时的后备见 H-2 |
 
 ## 12. 拆分建议
 
@@ -511,7 +512,7 @@ MinIO 对象：`imports/{yyyy}/{MM}/{importUuid}/{原文件名}`；`exports/{exp
 |---|---|---|
 | AC1、AC2、AC3、AC1/2/3（细化） | `params.spec.ts` | 参数校验单元测试；保存事务与历史 IT |
 | AC4、AC5、AC6、AC-105、AC-106 | `import.spec.ts`（运行时生成合规/不合规 .xlsx 与 .csv，含 10 MB 与 5,000 行上限；空文件三种：0 字节 .csv、0 字节 .xlsx、只有空工作表的 .xlsx，均提示“文件中没有数据行”；损坏的 .xlsx 提示“文件无法读取…”；直接以接口提交 13 MB 文件得到 413 与“文件超过上限：文件大小不能超过 10 MB”） | 导入解析单元测试（含上列空文件与损坏文件）；一次生效与回滚 IT |
-| AC7 | `batches.spec.ts`：`/api/schedule` 显示已注册、启用，`nextTriggerAt` 等于下一个北京时间 02:00:00（`+08:00`）；`scheduled-trigger` 经 PowerJob 真实派发后出现“定时”批次 | `PowerJobScheduleIT`：注册与任务创建，PowerJob 的 `nextTriggerTime` 等于下一个 Asia/Shanghai 02:00（H-6） |
+| AC7 | `batches.spec.ts`：`/api/schedule` 显示已注册、启用，`nextTriggerAt` 等于下一个北京时间 02:00:00（`+08:00`）；`scheduled-trigger` 经 PowerJob 真实派发（server 回连 `api:27777`，只在测试环境可证明，H-1）后出现“定时”批次 | `PowerJobScheduleIT`：注册与任务创建，PowerJob 的 `nextTriggerTime` 等于下一个 Asia/Shanghai 02:00（H-6） |
 | AC8、AC9、AC18 | `batches.spec.ts`（`calc-hold` 保持计算中，再手动触发与定时触发） | 互斥与 `active_slot` IT |
 | AC10 | `calculation.spec.ts`：取若干建议，用 `inputs` 接口独立手算比对，覆盖补货量为 0、按起订量补足、正常三类 | 公式单元测试（含整数取整边界） |
 | AC11、AC12 | `calculation.spec.ts`（AC12 用 `calc-hold` 在计算中修改与导入参数） | 版本还原与缓存 IT |
@@ -525,7 +526,7 @@ MinIO 对象：`imports/{yyyy}/{MM}/{importUuid}/{原文件名}`；`exports/{exp
 
 ## 14. 计划审查意见与处理
 
-本版按计划审查（coding-plan.review）意见与技术负责人的三项决定修订，全部意见均已采纳，没有不同意的意见。第二轮计划审查没有新的阻断或观察意见，只把超过 12 MB 直接提交不留导入记录的收窄交人决定；技术负责人已接受（-0005），本版只记录这项决定，接口、数据模型、依赖与部署声明均未改动。
+本版按计划审查（coding-plan.review）意见与技术负责人的三项决定修订，全部意见均已采纳，没有不同意的意见。第二轮计划审查没有新的阻断或观察意见，只把超过 12 MB 直接提交不留导入记录的收窄交人决定；技术负责人已接受（-0005）。本版按技术负责人退回意见 GR-7bff94f11d1e430587cc4011c22e2849:1 修订 PowerJob 回连相关内容（见表末行），接口与数据模型未改动。
 
 | 意见 | 处理 | 修订位置 |
 |---|---|---|
@@ -540,5 +541,4 @@ MinIO 对象：`imports/{yyyy}/{MM}/{importUuid}/{原文件名}`；`exports/{exp
 | 管理员接口对外可达、比较方式未写 | 采纳常量时间比较与最短 32 个字符；仍经 `web` 转发，理由：测试环境准备命令只能访问对外地址 | 3.2、6.2、D-8、`docs/dependencies.json` |
 | 超过 12 MB 直接提交得到通用拒绝 | 采纳：nginx 对 413 返回与后端同格式、同提示的 JSON 错误体；不写导入记录（列入 narrowings） | 3.5 第 6 条、6.2、R-13 |
 | 交人决定：超过 12 MB 直接提交不留导入记录的收窄（第二轮审查） | 按技术负责人决定 DC-HT-DLV-20261220-8BA81CA6EAF3-0005 接受收窄；实现步骤在实现报告中写明 | 0、3.5 第 6 条、R-13 |
-
-
+| 技术负责人退回意见 GR-7bff94f11d1e430587cc4011c22e2849:1：平台已支持服务 `additionalPorts` 与依赖容器回连 | 采纳：`docs/deployment.json` 的 `api` 加 `additionalPorts: [27777]`；R-1、H-1 与第 10 节后备做法改写为“开发环境不验证派发、第 8 步测试环境证明，上报地址不通时改报服务名”；PowerJob 核心库按客户约束判断继续用 H2（D-19），H2 不可用时改用独立 MySQL 容器并经 `{{dependency.…}}` 引用（H-2）。其余内容未改 | 0、1、2 第 7 步、3.11、6.2、R-1、R-2、H-1、H-2、D-19、第 13 节、`docs/deployment.json`、`docs/dependencies.json`（powerjob 推荐理由文字） |

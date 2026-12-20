@@ -14,12 +14,15 @@
     },
     {
       "name": "api",
-      "description": "Spring Boot 后端：REST 接口、登录会话、参数与版本、导入导出、批次与计算（RabbitMQ 请求/结果）、内嵌 PowerJob worker。",
+      "description": "Spring Boot 后端：REST 接口、登录会话、参数与版本、导入导出、批次与计算（RabbitMQ 请求/结果）、内嵌 PowerJob worker（HTTP 协议，监听 additionalPorts 中的 27777，供 PowerJob server 派发定时任务回连；正式环境需同样放通客户 PowerJob 到该端口）。",
       "build": {
         "context": "api",
         "file": "api/Dockerfile"
       },
       "port": 8080,
+      "additionalPorts": [
+        27777
+      ],
       "healthPath": "/actuator/health",
       "exposed": false
     }
