@@ -104,6 +104,15 @@ class BatchIT extends IntegrationTestBase {
         hold.set(true);
         String no = BatchSupport.trigger(c);
         BatchSupport.awaitStatus(jdbc, no, "RUNNING", 15_000);
+        // 遵守暂停开关的计算消费者登记正在等待的批次（端到端用例据此确认该批确实被暂停）
+        long deadline = System.currentTimeMillis() + 15_000;
+        while (!hold.heldBatchNos().contains(no) && System.currentTimeMillis() < deadline) {
+            Thread.sleep(200);
+        }
+        assertThat(hold.heldBatchNos()).contains(no);
+        JsonNode state = c.get("/api/test-support/calc-hold", Map.of("X-Test-Support-Token", System.getenv("AIDH_SECRET_TEST_SUPPORT_TOKEN"))).json();
+        assertThat(state.get("held").asBoolean()).isTrue();
+        assertThat(state.get("heldBatchNos").toString()).contains(no);
         long before = jdbc.queryForObject("SELECT COUNT(*) FROM calc_batch", Long.class);
         HttpTestClient.Res r = c.post("/api/batches", Map.of());
         assertThat(r.status()).isEqualTo(409);
@@ -129,21 +138,22 @@ class BatchIT extends IntegrationTestBase {
 
         hold.set(false);
         BatchSupport.awaitStatus(jdbc, no, "SUCCEEDED", 30_000);
+        assertThat(hold.heldBatchNos()).doesNotContain(no);
     }
 
     @Test
     void batchUsesVersionLockedAtStart() throws Exception {
         HttpTestClient c = planner("it-batch-a", "批次计划员");
-        c.put("/api/params/S002/P002", Map.of("safetyDays", 5, "cycleDays", 5, "moq", 5));
+        saveParam(c, "S002", "P002", Map.of("safetyDays", 5, "cycleDays", 5, "moq", 5));
         hold.set(true);
         String no = BatchSupport.trigger(c);
         BatchSupport.awaitStatus(jdbc, no, "RUNNING", 15_000);
         int locked = jdbc.queryForObject("SELECT param_version_no FROM calc_batch WHERE batch_no = ?", Integer.class, no);
-        assertThat(c.put("/api/params/S002/P002", Map.of("safetyDays", 40, "cycleDays", 20, "moq", 99)).status()).isEqualTo(200);
-        HttpTestClient.Res imported = c.multipart("/api/param-imports", "file", "during.csv",
+        assertThat(saveParam(c, "S002", "P002", Map.of("safetyDays", 40, "cycleDays", 20, "moq", 99)).status()).isEqualTo(200);
+        HttpTestClient.Res imported = importAndConfirm(c, "during.csv",
                 "门店编码,商品编码,安全库存天数,补货周期,最小起订量\nS002,P003,41,21,98\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
         assertThat(imported.status()).isEqualTo(200);
-        assertThat(imported.json().get("status").asText()).isEqualTo("APPLIED");
+        assertThat(c.get("/api/param-imports?limit=1").json().get(0).get("status").asText()).isEqualTo("APPLIED");
         hold.set(false);
         BatchSupport.awaitStatus(jdbc, no, "SUCCEEDED", 30_000);
         Map<String, Object> s = jdbc.queryForMap("SELECT safety_days, cycle_days, moq FROM suggestion s JOIN calc_batch b ON b.id = s.batch_id"

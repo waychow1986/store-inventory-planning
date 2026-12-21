@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "stepId": "prototype",
+  "result": "continue",
+  "reply": "第 4 轮：已记下你对 R12 的回答。\n\nR12 按推荐：离开或关闭导入页时，浏览器先询问“离开将放弃本次导入，参数不会生效”，确认离开后按取消处理。这个画法第 3 轮已经做进原型，这一轮页面没有改动。\n\n改了什么：prototype/ROUNDS.md 追加了第 4 轮，R12 记为“已定（第 4 轮确认）”。其余 R1～R11 仍按推荐，已定不变。\n\n这一轮没有新的待定规则，也没有需要你回答的问题，原型可以批准。",
+  "summary": "第 4 轮：R12 按产品负责人回答记为已定，原型画面不变。",
+  "asks": [],
+  "outputs": [
+    ".ai-delivery/features/002-v1/prototype/ROUNDS.md"
+  ],
+  "prototype": {
+    "entry": "prototype/index.html",
+    "round": 4,
+    "commitSha": null,
+    "newRules": []
+  }
+}

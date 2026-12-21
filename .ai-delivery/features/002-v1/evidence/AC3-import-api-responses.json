@@ -1,0 +1,2017 @@
+[
+ {
+  "url": "/api/param-imports?limit=10",
+  "method": "GET",
+  "status": 200,
+  "body": [
+   {
+    "id": 165,
+    "importedAt": "2026-12-21T19:58:11+08:00",
+    "importedByName": "测试计划员甲",
+    "fileName": "长原值_e2e.xlsx",
+    "status": "REJECTED",
+    "versionAfter": null,
+    "errorRowCount": 2,
+    "rejectCode": "ROW_ERRORS",
+    "dataRowCount": 2
+   },
+   {
+    "id": 164,
+    "importedAt": "2026-12-21T19:58:11+08:00",
+    "importedByName": "测试计划员甲",
+    "fileName": "模板填写.xlsx",
+    "status": "NO_CHANGE",
+    "versionAfter": null,
+    "errorRowCount": 0,
+    "rejectCode": null,
+    "dataRowCount": 1
+   },
+   {
+    "id": 163,
+    "importedAt": "2026-12-21T19:58:10+08:00",
+    "importedByName": "测试计划员甲",
+    "fileName": "略超.csv",
+    "status": "REJECTED",
+    "versionAfter": null,
+    "errorRowCount": null,
+    "rejectCode": "TOO_LARGE",
+    "dataRowCount": null
+   },
+   {
+    "id": 162,
+    "importedAt": "2026-12-21T19:58:10+08:00",
+    "importedByName": "测试计划员甲",
+    "fileName": "超行数.csv",
+    "status": "REJECTED",
+    "versionAfter": null,
+    "errorRowCount": null,
+    "rejectCode": "TOO_MANY_ROWS",
+    "dataRowCount": null
+   },
+   {
+    "id": 161,
+    "importedAt": "2026-12-21T19:58:10+08:00",
+    "importedByName": "测试计划员甲",
+    "fileName": "损坏.xlsx",
+    "status": "REJECTED",
+    "versionAfter": null,
+    "errorRowCount": null,
+    "rejectCode": "UNREADABLE",
+    "dataRowCount": null
+   },
+   {
+    "id": 160,
+    "importedAt": "2026-12-21T19:58:10+08:00",
+    "importedByName": "测试计划员甲",
+    "fileName": "缺列.csv",
+    "status": "REJECTED",
+    "versionAfter": null,
+    "errorRowCount": null,
+    "rejectCode": "MISSING_COLUMNS",
+    "dataRowCount": null
+   },
+   {
+    "id": 159,
+    "importedAt": "2026-12-21T19:58:09+08:00",
+    "importedByName": "测试计划员甲",
+    "fileName": "空工作表.xlsx",
+    "status": "REJECTED",
+    "versionAfter": null,
+    "errorRowCount": null,
+    "rejectCode": "EMPTY",
+    "dataRowCount": null
+   },
+   {
+    "id": 158,
+    "importedAt": "2026-12-21T19:58:09+08:00",
+    "importedByName": "测试计划员甲",
+    "fileName": "只有表头.csv",
+    "status": "REJECTED",
+    "versionAfter": null,
+    "errorRowCount": null,
+    "rejectCode": "EMPTY",
+    "dataRowCount": null
+   },
+   {
+    "id": 157,
+    "importedAt": "2026-12-21T19:58:09+08:00",
+    "importedByName": "测试计划员甲",
+    "fileName": "空.xlsx",
+    "status": "REJECTED",
+    "versionAfter": null,
+    "errorRowCount": null,
+    "rejectCode": "EMPTY",
+    "dataRowCount": null
+   },
+   {
+    "id": 156,
+    "importedAt": "2026-12-21T19:58:09+08:00",
+    "importedByName": "测试计划员甲",
+    "fileName": "空.csv",
+    "status": "REJECTED",
+    "versionAfter": null,
+    "errorRowCount": null,
+    "rejectCode": "EMPTY",
+    "dataRowCount": null
+   }
+  ]
+ },
+ {
+  "url": "/api/param-imports",
+  "method": "POST",
+  "status": 200,
+  "body": {
+   "id": 166,
+   "fileName": "参数导入_核验A.csv",
+   "status": "PENDING_CONFIRM",
+   "rejectCode": null,
+   "message": "校验全部通过，参数还没有生效，请查看影响后确认",
+   "missingColumns": null,
+   "limit": null,
+   "dataRowCount": 63,
+   "errorRowCount": 0,
+   "errorCount": 0,
+   "errors": [],
+   "createdCount": 1,
+   "updatedCount": 59,
+   "unchangedCount": 3,
+   "versionBefore": 284,
+   "versionAfter": 284,
+   "importedAt": "2026-12-21T20:09:53+08:00",
+   "importedByName": "测试计划员甲",
+   "preview": {
+    "previewId": "b7b34931-09b2-41f8-b455-69be800e09a0",
+    "kind": "IMPORT",
+    "baseVersion": 284,
+    "createdAt": "2026-12-21T20:09:53+08:00",
+    "importId": 166,
+    "fileName": "参数导入_核验A.csv",
+    "dataRowCount": 63,
+    "updatedCount": 59,
+    "createdCount": 1,
+    "unchangedCount": 3,
+    "revisionCount": 60,
+    "compareBatch": {
+     "batchNo": "20261221-174",
+     "paramVersionNo": 283,
+     "calcDate": "2026-12-21"
+    },
+    "impact": {
+     "changedCount": 57,
+     "newlyIncludedCount": 1,
+     "unchangedQtyCount": 3,
+     "qtyBeforeTotal": 20844,
+     "qtyAfterTotal": 22805,
+     "qtyDiffTotal": 1961,
+     "confirmedCount": 1
+    },
+    "stores": [
+     {
+      "code": "S007",
+      "name": "苏州园区店",
+      "count": 30
+     },
+     {
+      "code": "S008",
+      "name": "宁波鄞州店",
+      "count": 30
+     }
+    ],
+    "products": [
+     {
+      "code": "P001",
+      "name": "纯牛奶 250ml×12",
+      "count": 2
+     },
+     {
+      "code": "P002",
+      "name": "酸奶 原味 1kg",
+      "count": 2
+     },
+     {
+      "code": "P003",
+      "name": "全麦吐司 400g",
+      "count": 2
+     },
+     {
+      "code": "P004",
+      "name": "鸡蛋 30枚",
+      "count": 2
+     },
+     {
+      "code": "P005",
+      "name": "东北大米 5kg",
+      "count": 2
+     },
+     {
+      "code": "P006",
+      "name": "花生油 5L",
+      "count": 2
+     },
+     {
+      "code": "P007",
+      "name": "生抽酱油 500ml",
+      "count": 2
+     },
+     {
+      "code": "P008",
+      "name": "挂面 1kg",
+      "count": 2
+     },
+     {
+      "code": "P009",
+      "name": "速冻水饺 1kg",
+      "count": 2
+     },
+     {
+      "code": "P010",
+      "name": "矿泉水 550ml×24",
+      "count": 2
+     },
+     {
+      "code": "P011",
+      "name": "橙汁 1L",
+      "count": 2
+     },
+     {
+      "code": "P012",
+      "name": "可乐 330ml×6",
+      "count": 2
+     },
+     {
+      "code": "P013",
+      "name": "薯片 原味 135g",
+      "count": 2
+     },
+     {
+      "code": "P014",
+      "name": "苏打饼干 400g",
+      "count": 2
+     },
+     {
+      "code": "P015",
+      "name": "巧克力 黑 100g",
+      "count": 2
+     },
+     {
+      "code": "P016",
+      "name": "抽纸 3层×10包",
+      "count": 2
+     },
+     {
+      "code": "P017",
+      "name": "洗衣液 2kg",
+      "count": 2
+     },
+     {
+      "code": "P018",
+      "name": "洗洁精 1.5kg",
+      "count": 2
+     },
+     {
+      "code": "P019",
+      "name": "牙膏 120g",
+      "count": 2
+     },
+     {
+      "code": "P020",
+      "name": "洗发水 750ml",
+      "count": 2
+     },
+     {
+      "code": "P021",
+      "name": "沐浴露 750ml",
+      "count": 2
+     },
+     {
+      "code": "P022",
+      "name": "卫生巾 日用 10片",
+      "count": 2
+     },
+     {
+      "code": "P023",
+      "name": "垃圾袋 3卷",
+      "count": 2
+     },
+     {
+      "code": "P024",
+      "name": "保鲜膜 30m",
+      "count": 2
+     },
+     {
+      "code": "P025",
+      "name": "电池 5号×4",
+      "count": 2
+     },
+     {
+      "code": "P026",
+      "name": "咖啡 速溶 30条",
+      "count": 2
+     },
+     {
+      "code": "P027",
+      "name": "绿茶 250g",
+      "count": 2
+     },
+     {
+      "code": "P028",
+      "name": "燕麦片 1kg",
+      "count": 2
+     },
+     {
+      "code": "P029",
+      "name": "蜂蜜 500g",
+      "count": 2
+     },
+     {
+      "code": "P030",
+      "name": "坚果礼盒 750g",
+      "count": 2
+     }
+    ],
+    "timing": {
+     "currentVersion": 284,
+     "nextVersion": 285,
+     "activeBatch": null,
+     "schedule": {
+      "available": true,
+      "nextTriggerAt": "2026-12-22T02:00:00+08:00",
+      "description": "每天 02:00 自动计算"
+     }
+    }
+   },
+   "estimateFailed": false
+  }
+ },
+ {
+  "url": "/api/param-imports?limit=10",
+  "method": "GET",
+  "status": 200,
+  "body": [
+   {
+    "id": 166,
+    "importedAt": "2026-12-21T20:09:53+08:00",
+    "importedByName": "测试计划员甲",
+    "fileName": "参数导入_核验A.csv",
+    "status": "PENDING_CONFIRM",
+    "versionAfter": null,
+    "errorRowCount": 0,
+    "rejectCode": null,
+    "dataRowCount": 63
+   },
+   {
+    "id": 165,
+    "importedAt": "2026-12-21T19:58:11+08:00",
+    "importedByName": "测试计划员甲",
+    "fileName": "长原值_e2e.xlsx",
+    "status": "REJECTED",
+    "versionAfter": null,
+    "errorRowCount": 2,
+    "rejectCode": "ROW_ERRORS",
+    "dataRowCount": 2
+   },
+   {
+    "id": 164,
+    "importedAt": "2026-12-21T19:58:11+08:00",
+    "importedByName": "测试计划员甲",
+    "fileName": "模板填写.xlsx",
+    "status": "NO_CHANGE",
+    "versionAfter": null,
+    "errorRowCount": 0,
+    "rejectCode": null,
+    "dataRowCount": 1
+   },
+   {
+    "id": 163,
+    "importedAt": "2026-12-21T19:58:10+08:00",
+    "importedByName": "测试计划员甲",
+    "fileName": "略超.csv",
+    "status": "REJECTED",
+    "versionAfter": null,
+    "errorRowCount": null,
+    "rejectCode": "TOO_LARGE",
+    "dataRowCount": null
+   },
+   {
+    "id": 162,
+    "importedAt": "2026-12-21T19:58:10+08:00",
+    "importedByName": "测试计划员甲",
+    "fileName": "超行数.csv",
+    "status": "REJECTED",
+    "versionAfter": null,
+    "errorRowCount": null,
+    "rejectCode": "TOO_MANY_ROWS",
+    "dataRowCount": null
+   },
+   {
+    "id": 161,
+    "importedAt": "2026-12-21T19:58:10+08:00",
+    "importedByName": "测试计划员甲",
+    "fileName": "损坏.xlsx",
+    "status": "REJECTED",
+    "versionAfter": null,
+    "errorRowCount": null,
+    "rejectCode": "UNREADABLE",
+    "dataRowCount": null
+   },
+   {
+    "id": 160,
+    "importedAt": "2026-12-21T19:58:10+08:00",
+    "importedByName": "测试计划员甲",
+    "fileName": "缺列.csv",
+    "status": "REJECTED",
+    "versionAfter": null,
+    "errorRowCount": null,
+    "rejectCode": "MISSING_COLUMNS",
+    "dataRowCount": null
+   },
+   {
+    "id": 159,
+    "importedAt": "2026-12-21T19:58:09+08:00",
+    "importedByName": "测试计划员甲",
+    "fileName": "空工作表.xlsx",
+    "status": "REJECTED",
+    "versionAfter": null,
+    "errorRowCount": null,
+    "rejectCode": "EMPTY",
+    "dataRowCount": null
+   },
+   {
+    "id": 158,
+    "importedAt": "2026-12-21T19:58:09+08:00",
+    "importedByName": "测试计划员甲",
+    "fileName": "只有表头.csv",
+    "status": "REJECTED",
+    "versionAfter": null,
+    "errorRowCount": null,
+    "rejectCode": "EMPTY",
+    "dataRowCount": null
+   },
+   {
+    "id": 157,
+    "importedAt": "2026-12-21T19:58:09+08:00",
+    "importedByName": "测试计划员甲",
+    "fileName": "空.xlsx",
+    "status": "REJECTED",
+    "versionAfter": null,
+    "errorRowCount": null,
+    "rejectCode": "EMPTY",
+    "dataRowCount": null
+   }
+  ]
+ },
+ {
+  "url": "/api/param-previews/b7b34931-09b2-41f8-b455-69be800e09a0/items?page=1&size=50",
+  "method": "GET",
+  "status": 200,
+  "body": {
+   "items": [
+    {
+     "storeCode": "S007",
+     "storeName": "苏州园区店",
+     "productCode": "P001",
+     "productName": "纯牛奶 250ml×12",
+     "rowNo": 2,
+     "before": {
+      "safetyDays": 4,
+      "cycleDays": 7,
+      "moq": 48
+     },
+     "after": {
+      "safetyDays": 5,
+      "cycleDays": 7,
+      "moq": 48
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 4,
+      "cycleDays": 7,
+      "moq": 48
+     },
+     "currentStock": 66,
+     "suggestedStockBefore": 191,
+     "suggestedStockAfter": 208,
+     "qtyBefore": 125,
+     "qtyAfter": 142,
+     "qtyDiff": 17,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S007",
+     "storeName": "苏州园区店",
+     "productCode": "P002",
+     "productName": "酸奶 原味 1kg",
+     "rowNo": 3,
+     "before": {
+      "safetyDays": 9,
+      "cycleDays": 10,
+      "moq": 0
+     },
+     "after": {
+      "safetyDays": 10,
+      "cycleDays": 10,
+      "moq": 0
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 9,
+      "cycleDays": 10,
+      "moq": 0
+     },
+     "currentStock": 135,
+     "suggestedStockBefore": 1038,
+     "suggestedStockAfter": 1092,
+     "qtyBefore": 903,
+     "qtyAfter": 957,
+     "qtyDiff": 54,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S007",
+     "storeName": "苏州园区店",
+     "productCode": "P003",
+     "productName": "全麦吐司 400g",
+     "rowNo": 4,
+     "before": {
+      "safetyDays": 9,
+      "cycleDays": 7,
+      "moq": 0
+     },
+     "after": {
+      "safetyDays": 10,
+      "cycleDays": 7,
+      "moq": 0
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 9,
+      "cycleDays": 7,
+      "moq": 0
+     },
+     "currentStock": 55,
+     "suggestedStockBefore": 355,
+     "suggestedStockAfter": 377,
+     "qtyBefore": 300,
+     "qtyAfter": 322,
+     "qtyDiff": 22,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S007",
+     "storeName": "苏州园区店",
+     "productCode": "P004",
+     "productName": "鸡蛋 30枚",
+     "rowNo": 5,
+     "before": {
+      "safetyDays": 11,
+      "cycleDays": 10,
+      "moq": 0
+     },
+     "after": {
+      "safetyDays": 12,
+      "cycleDays": 10,
+      "moq": 0
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 11,
+      "cycleDays": 10,
+      "moq": 0
+     },
+     "currentStock": 11,
+     "suggestedStockBefore": 771,
+     "suggestedStockAfter": 808,
+     "qtyBefore": 760,
+     "qtyAfter": 797,
+     "qtyDiff": 37,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S007",
+     "storeName": "苏州园区店",
+     "productCode": "P005",
+     "productName": "东北大米 5kg",
+     "rowNo": 6,
+     "before": {
+      "safetyDays": 13,
+      "cycleDays": 3,
+      "moq": 12
+     },
+     "after": {
+      "safetyDays": 14,
+      "cycleDays": 3,
+      "moq": 12
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 13,
+      "cycleDays": 3,
+      "moq": 12
+     },
+     "currentStock": 238,
+     "suggestedStockBefore": 326,
+     "suggestedStockAfter": 346,
+     "qtyBefore": 88,
+     "qtyAfter": 108,
+     "qtyDiff": 20,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S007",
+     "storeName": "苏州园区店",
+     "productCode": "P006",
+     "productName": "花生油 5L",
+     "rowNo": 7,
+     "before": {
+      "safetyDays": 14,
+      "cycleDays": 3,
+      "moq": 12
+     },
+     "after": {
+      "safetyDays": 15,
+      "cycleDays": 3,
+      "moq": 12
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 14,
+      "cycleDays": 3,
+      "moq": 12
+     },
+     "currentStock": 186,
+     "suggestedStockBefore": 516,
+     "suggestedStockAfter": 546,
+     "qtyBefore": 330,
+     "qtyAfter": 360,
+     "qtyDiff": 30,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S007",
+     "storeName": "苏州园区店",
+     "productCode": "P007",
+     "productName": "生抽酱油 500ml",
+     "rowNo": 8,
+     "before": {
+      "safetyDays": 3,
+      "cycleDays": 10,
+      "moq": 12
+     },
+     "after": {
+      "safetyDays": 4,
+      "cycleDays": 10,
+      "moq": 12
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 3,
+      "cycleDays": 10,
+      "moq": 12
+     },
+     "currentStock": 251,
+     "suggestedStockBefore": 786,
+     "suggestedStockAfter": 846,
+     "qtyBefore": 535,
+     "qtyAfter": 595,
+     "qtyDiff": 60,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S007",
+     "storeName": "苏州园区店",
+     "productCode": "P008",
+     "productName": "挂面 1kg",
+     "rowNo": 9,
+     "before": {
+      "safetyDays": 8,
+      "cycleDays": 7,
+      "moq": 12
+     },
+     "after": {
+      "safetyDays": 9,
+      "cycleDays": 7,
+      "moq": 12
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 8,
+      "cycleDays": 7,
+      "moq": 12
+     },
+     "currentStock": 42,
+     "suggestedStockBefore": 210,
+     "suggestedStockAfter": 224,
+     "qtyBefore": 168,
+     "qtyAfter": 182,
+     "qtyDiff": 14,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S007",
+     "storeName": "苏州园区店",
+     "productCode": "P009",
+     "productName": "速冻水饺 1kg",
+     "rowNo": 10,
+     "before": {
+      "safetyDays": 6,
+      "cycleDays": 7,
+      "moq": 12
+     },
+     "after": {
+      "safetyDays": 7,
+      "cycleDays": 7,
+      "moq": 12
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 6,
+      "cycleDays": 7,
+      "moq": 12
+     },
+     "currentStock": 179,
+     "suggestedStockBefore": 463,
+     "suggestedStockAfter": 498,
+     "qtyBefore": 284,
+     "qtyAfter": 319,
+     "qtyDiff": 35,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S007",
+     "storeName": "苏州园区店",
+     "productCode": "P010",
+     "productName": "矿泉水 550ml×24",
+     "rowNo": 11,
+     "before": {
+      "safetyDays": 11,
+      "cycleDays": 14,
+      "moq": 0
+     },
+     "after": {
+      "safetyDays": 12,
+      "cycleDays": 14,
+      "moq": 0
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 11,
+      "cycleDays": 14,
+      "moq": 0
+     },
+     "currentStock": 227,
+     "suggestedStockBefore": 924,
+     "suggestedStockAfter": 961,
+     "qtyBefore": 697,
+     "qtyAfter": 734,
+     "qtyDiff": 37,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S007",
+     "storeName": "苏州园区店",
+     "productCode": "P011",
+     "productName": "橙汁 1L",
+     "rowNo": 12,
+     "before": {
+      "safetyDays": 10,
+      "cycleDays": 7,
+      "moq": 12
+     },
+     "after": {
+      "safetyDays": 11,
+      "cycleDays": 7,
+      "moq": 12
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 10,
+      "cycleDays": 7,
+      "moq": 12
+     },
+     "currentStock": 388,
+     "suggestedStockBefore": 608,
+     "suggestedStockAfter": 643,
+     "qtyBefore": 220,
+     "qtyAfter": 255,
+     "qtyDiff": 35,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S007",
+     "storeName": "苏州园区店",
+     "productCode": "P012",
+     "productName": "可乐 330ml×6",
+     "rowNo": 13,
+     "before": {
+      "safetyDays": 3,
+      "cycleDays": 14,
+      "moq": 0
+     },
+     "after": {
+      "safetyDays": 4,
+      "cycleDays": 14,
+      "moq": 0
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 3,
+      "cycleDays": 14,
+      "moq": 0
+     },
+     "currentStock": 392,
+     "suggestedStockBefore": 759,
+     "suggestedStockAfter": 804,
+     "qtyBefore": 367,
+     "qtyAfter": 412,
+     "qtyDiff": 45,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S007",
+     "storeName": "苏州园区店",
+     "productCode": "P013",
+     "productName": "薯片 原味 135g",
+     "rowNo": 14,
+     "before": {
+      "safetyDays": 14,
+      "cycleDays": 10,
+      "moq": 48
+     },
+     "after": {
+      "safetyDays": 15,
+      "cycleDays": 10,
+      "moq": 48
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 14,
+      "cycleDays": 10,
+      "moq": 48
+     },
+     "currentStock": 64,
+     "suggestedStockBefore": 1109,
+     "suggestedStockAfter": 1155,
+     "qtyBefore": 1045,
+     "qtyAfter": 1091,
+     "qtyDiff": 46,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S007",
+     "storeName": "苏州园区店",
+     "productCode": "P014",
+     "productName": "苏打饼干 400g",
+     "rowNo": 15,
+     "before": {
+      "safetyDays": 12,
+      "cycleDays": 7,
+      "moq": 12
+     },
+     "after": {
+      "safetyDays": 13,
+      "cycleDays": 7,
+      "moq": 12
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 12,
+      "cycleDays": 7,
+      "moq": 12
+     },
+     "currentStock": 585,
+     "suggestedStockBefore": 1116,
+     "suggestedStockAfter": 1175,
+     "qtyBefore": 531,
+     "qtyAfter": 590,
+     "qtyDiff": 59,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S007",
+     "storeName": "苏州园区店",
+     "productCode": "P015",
+     "productName": "巧克力 黑 100g",
+     "rowNo": 16,
+     "before": {
+      "safetyDays": 8,
+      "cycleDays": 3,
+      "moq": 6
+     },
+     "after": {
+      "safetyDays": 9,
+      "cycleDays": 3,
+      "moq": 6
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 8,
+      "cycleDays": 3,
+      "moq": 6
+     },
+     "currentStock": 59,
+     "suggestedStockBefore": 52,
+     "suggestedStockAfter": 56,
+     "qtyBefore": 0,
+     "qtyAfter": 0,
+     "qtyDiff": 0,
+     "qtyChanged": false,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S007",
+     "storeName": "苏州园区店",
+     "productCode": "P016",
+     "productName": "抽纸 3层×10包",
+     "rowNo": 17,
+     "before": {
+      "safetyDays": 11,
+      "cycleDays": 7,
+      "moq": 6
+     },
+     "after": {
+      "safetyDays": 12,
+      "cycleDays": 7,
+      "moq": 6
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 11,
+      "cycleDays": 7,
+      "moq": 6
+     },
+     "currentStock": 257,
+     "suggestedStockBefore": 764,
+     "suggestedStockAfter": 807,
+     "qtyBefore": 507,
+     "qtyAfter": 550,
+     "qtyDiff": 43,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S007",
+     "storeName": "苏州园区店",
+     "productCode": "P017",
+     "productName": "洗衣液 2kg",
+     "rowNo": 18,
+     "before": {
+      "safetyDays": 14,
+      "cycleDays": 7,
+      "moq": 12
+     },
+     "after": {
+      "safetyDays": 15,
+      "cycleDays": 7,
+      "moq": 12
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 14,
+      "cycleDays": 7,
+      "moq": 12
+     },
+     "currentStock": 206,
+     "suggestedStockBefore": 843,
+     "suggestedStockAfter": 884,
+     "qtyBefore": 637,
+     "qtyAfter": 678,
+     "qtyDiff": 41,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S007",
+     "storeName": "苏州园区店",
+     "productCode": "P018",
+     "productName": "洗洁精 1.5kg",
+     "rowNo": 19,
+     "before": {
+      "safetyDays": 12,
+      "cycleDays": 7,
+      "moq": 0
+     },
+     "after": {
+      "safetyDays": 13,
+      "cycleDays": 7,
+      "moq": 0
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 12,
+      "cycleDays": 7,
+      "moq": 0
+     },
+     "currentStock": 109,
+     "suggestedStockBefore": 275,
+     "suggestedStockAfter": 289,
+     "qtyBefore": 166,
+     "qtyAfter": 180,
+     "qtyDiff": 14,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S007",
+     "storeName": "苏州园区店",
+     "productCode": "P019",
+     "productName": "牙膏 120g",
+     "rowNo": 20,
+     "before": {
+      "safetyDays": 4,
+      "cycleDays": 14,
+      "moq": 12
+     },
+     "after": {
+      "safetyDays": 5,
+      "cycleDays": 14,
+      "moq": 12
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 4,
+      "cycleDays": 14,
+      "moq": 12
+     },
+     "currentStock": 265,
+     "suggestedStockBefore": 786,
+     "suggestedStockAfter": 830,
+     "qtyBefore": 521,
+     "qtyAfter": 565,
+     "qtyDiff": 44,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S007",
+     "storeName": "苏州园区店",
+     "productCode": "P020",
+     "productName": "洗发水 750ml",
+     "rowNo": 21,
+     "before": {
+      "safetyDays": 14,
+      "cycleDays": 10,
+      "moq": 24
+     },
+     "after": {
+      "safetyDays": 15,
+      "cycleDays": 10,
+      "moq": 24
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 14,
+      "cycleDays": 10,
+      "moq": 24
+     },
+     "currentStock": 296,
+     "suggestedStockBefore": 1380,
+     "suggestedStockAfter": 1438,
+     "qtyBefore": 1084,
+     "qtyAfter": 1142,
+     "qtyDiff": 58,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S007",
+     "storeName": "苏州园区店",
+     "productCode": "P021",
+     "productName": "沐浴露 750ml",
+     "rowNo": 22,
+     "before": {
+      "safetyDays": 5,
+      "cycleDays": 10,
+      "moq": 48
+     },
+     "after": {
+      "safetyDays": 6,
+      "cycleDays": 10,
+      "moq": 48
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 5,
+      "cycleDays": 10,
+      "moq": 48
+     },
+     "currentStock": 88,
+     "suggestedStockBefore": 141,
+     "suggestedStockAfter": 151,
+     "qtyBefore": 53,
+     "qtyAfter": 63,
+     "qtyDiff": 10,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S007",
+     "storeName": "苏州园区店",
+     "productCode": "P022",
+     "productName": "卫生巾 日用 10片",
+     "rowNo": 23,
+     "before": {
+      "safetyDays": 3,
+      "cycleDays": 5,
+      "moq": 24
+     },
+     "after": {
+      "safetyDays": 4,
+      "cycleDays": 5,
+      "moq": 24
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 3,
+      "cycleDays": 5,
+      "moq": 24
+     },
+     "currentStock": 402,
+     "suggestedStockBefore": 447,
+     "suggestedStockAfter": 503,
+     "qtyBefore": 45,
+     "qtyAfter": 101,
+     "qtyDiff": 56,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S007",
+     "storeName": "苏州园区店",
+     "productCode": "P023",
+     "productName": "垃圾袋 3卷",
+     "rowNo": 24,
+     "before": {
+      "safetyDays": 5,
+      "cycleDays": 3,
+      "moq": 24
+     },
+     "after": {
+      "safetyDays": 6,
+      "cycleDays": 3,
+      "moq": 24
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 5,
+      "cycleDays": 3,
+      "moq": 24
+     },
+     "currentStock": 103,
+     "suggestedStockBefore": 416,
+     "suggestedStockAfter": 468,
+     "qtyBefore": 313,
+     "qtyAfter": 365,
+     "qtyDiff": 52,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S007",
+     "storeName": "苏州园区店",
+     "productCode": "P024",
+     "productName": "保鲜膜 30m",
+     "rowNo": 25,
+     "before": {
+      "safetyDays": 10,
+      "cycleDays": 7,
+      "moq": 48
+     },
+     "after": {
+      "safetyDays": 11,
+      "cycleDays": 7,
+      "moq": 48
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 10,
+      "cycleDays": 7,
+      "moq": 48
+     },
+     "currentStock": 75,
+     "suggestedStockBefore": 863,
+     "suggestedStockAfter": 913,
+     "qtyBefore": 788,
+     "qtyAfter": 838,
+     "qtyDiff": 50,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S007",
+     "storeName": "苏州园区店",
+     "productCode": "P025",
+     "productName": "电池 5号×4",
+     "rowNo": 26,
+     "before": {
+      "safetyDays": 9,
+      "cycleDays": 14,
+      "moq": 12
+     },
+     "after": {
+      "safetyDays": 10,
+      "cycleDays": 14,
+      "moq": 12
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 9,
+      "cycleDays": 14,
+      "moq": 12
+     },
+     "currentStock": 218,
+     "suggestedStockBefore": 871,
+     "suggestedStockAfter": 909,
+     "qtyBefore": 653,
+     "qtyAfter": 691,
+     "qtyDiff": 38,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S007",
+     "storeName": "苏州园区店",
+     "productCode": "P026",
+     "productName": "咖啡 速溶 30条",
+     "rowNo": 27,
+     "before": {
+      "safetyDays": 12,
+      "cycleDays": 7,
+      "moq": 24
+     },
+     "after": {
+      "safetyDays": 13,
+      "cycleDays": 7,
+      "moq": 24
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 12,
+      "cycleDays": 7,
+      "moq": 24
+     },
+     "currentStock": 176,
+     "suggestedStockBefore": 581,
+     "suggestedStockAfter": 612,
+     "qtyBefore": 405,
+     "qtyAfter": 436,
+     "qtyDiff": 31,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S007",
+     "storeName": "苏州园区店",
+     "productCode": "P027",
+     "productName": "绿茶 250g",
+     "rowNo": 28,
+     "before": {
+      "safetyDays": 7,
+      "cycleDays": 14,
+      "moq": 0
+     },
+     "after": {
+      "safetyDays": 8,
+      "cycleDays": 14,
+      "moq": 0
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 7,
+      "cycleDays": 14,
+      "moq": 0
+     },
+     "currentStock": 85,
+     "suggestedStockBefore": 630,
+     "suggestedStockAfter": 660,
+     "qtyBefore": 545,
+     "qtyAfter": 575,
+     "qtyDiff": 30,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S007",
+     "storeName": "苏州园区店",
+     "productCode": "P028",
+     "productName": "燕麦片 1kg",
+     "rowNo": 29,
+     "before": {
+      "safetyDays": 8,
+      "cycleDays": 10,
+      "moq": 12
+     },
+     "after": {
+      "safetyDays": 9,
+      "cycleDays": 10,
+      "moq": 12
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 8,
+      "cycleDays": 10,
+      "moq": 12
+     },
+     "currentStock": 50,
+     "suggestedStockBefore": 296,
+     "suggestedStockAfter": 312,
+     "qtyBefore": 246,
+     "qtyAfter": 262,
+     "qtyDiff": 16,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S007",
+     "storeName": "苏州园区店",
+     "productCode": "P029",
+     "productName": "蜂蜜 500g",
+     "rowNo": 30,
+     "before": {
+      "safetyDays": 5,
+      "cycleDays": 3,
+      "moq": 24
+     },
+     "after": {
+      "safetyDays": 6,
+      "cycleDays": 3,
+      "moq": 24
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 5,
+      "cycleDays": 3,
+      "moq": 24
+     },
+     "currentStock": 224,
+     "suggestedStockBefore": 214,
+     "suggestedStockAfter": 240,
+     "qtyBefore": 0,
+     "qtyAfter": 24,
+     "qtyDiff": 24,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S007",
+     "storeName": "苏州园区店",
+     "productCode": "P030",
+     "productName": "坚果礼盒 750g",
+     "rowNo": 31,
+     "before": {
+      "safetyDays": 4,
+      "cycleDays": 7,
+      "moq": 0
+     },
+     "after": {
+      "safetyDays": 5,
+      "cycleDays": 7,
+      "moq": 0
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 4,
+      "cycleDays": 7,
+      "moq": 0
+     },
+     "currentStock": 327,
+     "suggestedStockBefore": 590,
+     "suggestedStockAfter": 643,
+     "qtyBefore": 263,
+     "qtyAfter": 316,
+     "qtyDiff": 53,
+     "qtyChanged": true,
+     "suggestionStatus": "CONFIRMED"
+    },
+    {
+     "storeCode": "S008",
+     "storeName": "宁波鄞州店",
+     "productCode": "P001",
+     "productName": "纯牛奶 250ml×12",
+     "rowNo": 32,
+     "before": {
+      "safetyDays": 13,
+      "cycleDays": 5,
+      "moq": 24
+     },
+     "after": {
+      "safetyDays": 14,
+      "cycleDays": 5,
+      "moq": 24
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 13,
+      "cycleDays": 5,
+      "moq": 24
+     },
+     "currentStock": 166,
+     "suggestedStockBefore": 303,
+     "suggestedStockAfter": 320,
+     "qtyBefore": 137,
+     "qtyAfter": 154,
+     "qtyDiff": 17,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S008",
+     "storeName": "宁波鄞州店",
+     "productCode": "P002",
+     "productName": "酸奶 原味 1kg",
+     "rowNo": 33,
+     "before": {
+      "safetyDays": 14,
+      "cycleDays": 3,
+      "moq": 12
+     },
+     "after": {
+      "safetyDays": 15,
+      "cycleDays": 3,
+      "moq": 12
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 14,
+      "cycleDays": 3,
+      "moq": 12
+     },
+     "currentStock": 429,
+     "suggestedStockBefore": 935,
+     "suggestedStockAfter": 990,
+     "qtyBefore": 506,
+     "qtyAfter": 561,
+     "qtyDiff": 55,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S008",
+     "storeName": "宁波鄞州店",
+     "productCode": "P003",
+     "productName": "全麦吐司 400g",
+     "rowNo": 34,
+     "before": {
+      "safetyDays": 12,
+      "cycleDays": 3,
+      "moq": 6
+     },
+     "after": {
+      "safetyDays": 13,
+      "cycleDays": 3,
+      "moq": 6
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 12,
+      "cycleDays": 3,
+      "moq": 6
+     },
+     "currentStock": 244,
+     "suggestedStockBefore": 280,
+     "suggestedStockAfter": 299,
+     "qtyBefore": 36,
+     "qtyAfter": 55,
+     "qtyDiff": 19,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S008",
+     "storeName": "宁波鄞州店",
+     "productCode": "P004",
+     "productName": "鸡蛋 30枚",
+     "rowNo": 35,
+     "before": {
+      "safetyDays": 14,
+      "cycleDays": 10,
+      "moq": 12
+     },
+     "after": {
+      "safetyDays": 15,
+      "cycleDays": 10,
+      "moq": 12
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 14,
+      "cycleDays": 10,
+      "moq": 12
+     },
+     "currentStock": 187,
+     "suggestedStockBefore": 807,
+     "suggestedStockAfter": 840,
+     "qtyBefore": 620,
+     "qtyAfter": 653,
+     "qtyDiff": 33,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S008",
+     "storeName": "宁波鄞州店",
+     "productCode": "P005",
+     "productName": "东北大米 5kg",
+     "rowNo": 36,
+     "before": {
+      "safetyDays": 4,
+      "cycleDays": 14,
+      "moq": 24
+     },
+     "after": {
+      "safetyDays": 5,
+      "cycleDays": 14,
+      "moq": 24
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 4,
+      "cycleDays": 14,
+      "moq": 24
+     },
+     "currentStock": 67,
+     "suggestedStockBefore": 313,
+     "suggestedStockAfter": 330,
+     "qtyBefore": 246,
+     "qtyAfter": 263,
+     "qtyDiff": 17,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S008",
+     "storeName": "宁波鄞州店",
+     "productCode": "P006",
+     "productName": "花生油 5L",
+     "rowNo": 37,
+     "before": {
+      "safetyDays": 5,
+      "cycleDays": 10,
+      "moq": 48
+     },
+     "after": {
+      "safetyDays": 6,
+      "cycleDays": 10,
+      "moq": 48
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 5,
+      "cycleDays": 10,
+      "moq": 48
+     },
+     "currentStock": 235,
+     "suggestedStockBefore": 444,
+     "suggestedStockAfter": 474,
+     "qtyBefore": 209,
+     "qtyAfter": 239,
+     "qtyDiff": 30,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S008",
+     "storeName": "宁波鄞州店",
+     "productCode": "P007",
+     "productName": "生抽酱油 500ml",
+     "rowNo": 38,
+     "before": {
+      "safetyDays": 10,
+      "cycleDays": 7,
+      "moq": 6
+     },
+     "after": {
+      "safetyDays": 11,
+      "cycleDays": 7,
+      "moq": 6
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 10,
+      "cycleDays": 7,
+      "moq": 6
+     },
+     "currentStock": 47,
+     "suggestedStockBefore": 884,
+     "suggestedStockAfter": 936,
+     "qtyBefore": 837,
+     "qtyAfter": 889,
+     "qtyDiff": 52,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S008",
+     "storeName": "宁波鄞州店",
+     "productCode": "P008",
+     "productName": "挂面 1kg",
+     "rowNo": 39,
+     "before": {
+      "safetyDays": 3,
+      "cycleDays": 5,
+      "moq": 12
+     },
+     "after": {
+      "safetyDays": 4,
+      "cycleDays": 5,
+      "moq": 12
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 3,
+      "cycleDays": 5,
+      "moq": 12
+     },
+     "currentStock": 134,
+     "suggestedStockBefore": 111,
+     "suggestedStockAfter": 125,
+     "qtyBefore": 0,
+     "qtyAfter": 0,
+     "qtyDiff": 0,
+     "qtyChanged": false,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S008",
+     "storeName": "宁波鄞州店",
+     "productCode": "P009",
+     "productName": "速冻水饺 1kg",
+     "rowNo": 40,
+     "before": null,
+     "after": {
+      "safetyDays": 5,
+      "cycleDays": 7,
+      "moq": 12
+     },
+     "inBatch": false,
+     "batchParams": null,
+     "currentStock": 431,
+     "suggestedStockBefore": null,
+     "suggestedStockAfter": 366,
+     "qtyBefore": null,
+     "qtyAfter": 0,
+     "qtyDiff": null,
+     "qtyChanged": true,
+     "suggestionStatus": null
+    },
+    {
+     "storeCode": "S008",
+     "storeName": "宁波鄞州店",
+     "productCode": "P010",
+     "productName": "矿泉水 550ml×24",
+     "rowNo": 41,
+     "before": {
+      "safetyDays": 9,
+      "cycleDays": 14,
+      "moq": 24
+     },
+     "after": {
+      "safetyDays": 10,
+      "cycleDays": 14,
+      "moq": 24
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 9,
+      "cycleDays": 14,
+      "moq": 24
+     },
+     "currentStock": 242,
+     "suggestedStockBefore": 837,
+     "suggestedStockAfter": 873,
+     "qtyBefore": 595,
+     "qtyAfter": 631,
+     "qtyDiff": 36,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S008",
+     "storeName": "宁波鄞州店",
+     "productCode": "P011",
+     "productName": "橙汁 1L",
+     "rowNo": 42,
+     "before": {
+      "safetyDays": 5,
+      "cycleDays": 7,
+      "moq": 6
+     },
+     "after": {
+      "safetyDays": 6,
+      "cycleDays": 7,
+      "moq": 6
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 5,
+      "cycleDays": 7,
+      "moq": 6
+     },
+     "currentStock": 319,
+     "suggestedStockBefore": 494,
+     "suggestedStockAfter": 535,
+     "qtyBefore": 175,
+     "qtyAfter": 216,
+     "qtyDiff": 41,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S008",
+     "storeName": "宁波鄞州店",
+     "productCode": "P012",
+     "productName": "可乐 330ml×6",
+     "rowNo": 43,
+     "before": {
+      "safetyDays": 12,
+      "cycleDays": 7,
+      "moq": 12
+     },
+     "after": {
+      "safetyDays": 13,
+      "cycleDays": 7,
+      "moq": 12
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 12,
+      "cycleDays": 7,
+      "moq": 12
+     },
+     "currentStock": 139,
+     "suggestedStockBefore": 847,
+     "suggestedStockAfter": 892,
+     "qtyBefore": 708,
+     "qtyAfter": 753,
+     "qtyDiff": 45,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S008",
+     "storeName": "宁波鄞州店",
+     "productCode": "P013",
+     "productName": "薯片 原味 135g",
+     "rowNo": 44,
+     "before": {
+      "safetyDays": 5,
+      "cycleDays": 7,
+      "moq": 24
+     },
+     "after": {
+      "safetyDays": 6,
+      "cycleDays": 7,
+      "moq": 24
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 5,
+      "cycleDays": 7,
+      "moq": 24
+     },
+     "currentStock": 164,
+     "suggestedStockBefore": 554,
+     "suggestedStockAfter": 600,
+     "qtyBefore": 390,
+     "qtyAfter": 436,
+     "qtyDiff": 46,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S008",
+     "storeName": "宁波鄞州店",
+     "productCode": "P014",
+     "productName": "苏打饼干 400g",
+     "rowNo": 45,
+     "before": {
+      "safetyDays": 12,
+      "cycleDays": 3,
+      "moq": 0
+     },
+     "after": {
+      "safetyDays": 13,
+      "cycleDays": 3,
+      "moq": 0
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 12,
+      "cycleDays": 3,
+      "moq": 0
+     },
+     "currentStock": 397,
+     "suggestedStockBefore": 705,
+     "suggestedStockAfter": 752,
+     "qtyBefore": 308,
+     "qtyAfter": 355,
+     "qtyDiff": 47,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S008",
+     "storeName": "宁波鄞州店",
+     "productCode": "P015",
+     "productName": "巧克力 黑 100g",
+     "rowNo": 46,
+     "before": {
+      "safetyDays": 14,
+      "cycleDays": 14,
+      "moq": 48
+     },
+     "after": {
+      "safetyDays": 15,
+      "cycleDays": 14,
+      "moq": 48
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 14,
+      "cycleDays": 14,
+      "moq": 48
+     },
+     "currentStock": 19,
+     "suggestedStockBefore": 150,
+     "suggestedStockAfter": 156,
+     "qtyBefore": 131,
+     "qtyAfter": 137,
+     "qtyDiff": 6,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S008",
+     "storeName": "宁波鄞州店",
+     "productCode": "P016",
+     "productName": "抽纸 3层×10包",
+     "rowNo": 47,
+     "before": {
+      "safetyDays": 11,
+      "cycleDays": 7,
+      "moq": 48
+     },
+     "after": {
+      "safetyDays": 12,
+      "cycleDays": 7,
+      "moq": 48
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 11,
+      "cycleDays": 7,
+      "moq": 48
+     },
+     "currentStock": 351,
+     "suggestedStockBefore": 638,
+     "suggestedStockAfter": 674,
+     "qtyBefore": 287,
+     "qtyAfter": 323,
+     "qtyDiff": 36,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S008",
+     "storeName": "宁波鄞州店",
+     "productCode": "P017",
+     "productName": "洗衣液 2kg",
+     "rowNo": 48,
+     "before": {
+      "safetyDays": 3,
+      "cycleDays": 7,
+      "moq": 12
+     },
+     "after": {
+      "safetyDays": 4,
+      "cycleDays": 7,
+      "moq": 12
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 3,
+      "cycleDays": 7,
+      "moq": 12
+     },
+     "currentStock": 451,
+     "suggestedStockBefore": 353,
+     "suggestedStockAfter": 389,
+     "qtyBefore": 0,
+     "qtyAfter": 0,
+     "qtyDiff": 0,
+     "qtyChanged": false,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S008",
+     "storeName": "宁波鄞州店",
+     "productCode": "P018",
+     "productName": "洗洁精 1.5kg",
+     "rowNo": 49,
+     "before": {
+      "safetyDays": 6,
+      "cycleDays": 7,
+      "moq": 12
+     },
+     "after": {
+      "safetyDays": 7,
+      "cycleDays": 7,
+      "moq": 12
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 6,
+      "cycleDays": 7,
+      "moq": 12
+     },
+     "currentStock": 22,
+     "suggestedStockBefore": 166,
+     "suggestedStockAfter": 178,
+     "qtyBefore": 144,
+     "qtyAfter": 156,
+     "qtyDiff": 12,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S008",
+     "storeName": "宁波鄞州店",
+     "productCode": "P019",
+     "productName": "牙膏 120g",
+     "rowNo": 50,
+     "before": {
+      "safetyDays": 5,
+      "cycleDays": 5,
+      "moq": 6
+     },
+     "after": {
+      "safetyDays": 6,
+      "cycleDays": 5,
+      "moq": 6
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 5,
+      "cycleDays": 5,
+      "moq": 6
+     },
+     "currentStock": 284,
+     "suggestedStockBefore": 366,
+     "suggestedStockAfter": 403,
+     "qtyBefore": 82,
+     "qtyAfter": 119,
+     "qtyDiff": 37,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    {
+     "storeCode": "S008",
+     "storeName": "宁波鄞州店",
+     "productCode": "P020",
+     "productName": "洗发水 750ml",
+     "rowNo": 51,
+     "before": {
+      "safetyDays": 10,
+      "cycleDays": 3,
+      "moq": 6
+     },
+     "after": {
+      "safetyDays": 11,
+      "cycleDays": 3,
+      "moq": 6
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 10,
+      "cycleDays": 3,
+      "moq": 6
+     },
+     "currentStock": 534,
+     "suggestedStockBefore": 607,
+     "suggestedStockAfter": 654,
+     "qtyBefore": 73,
+     "qtyAfter": 120,
+     "qtyDiff": 47,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    }
+   ],
+   "total": 60,
+   "page": 1,
+   "size": 50
+  }
+ }
+]

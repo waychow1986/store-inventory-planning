@@ -1,0 +1,9 @@
+== AC4(单条)/AC10/AC12/AC16/LF-007 确认保存 S005-P023 为 6/10/24
+操作前 {"meVersion":275,"summaryVersion":275,"configured":296,"missing":4,"param":{"s":4,"c":7,"m":24,"missing":false,"lastVersionNo":1},"historyCount":0,"latestBatch":"20261221-168","overviewCounts":{"pending":295,"adjusted":0,"confirmed":1,"review":0},"suggestion":{"qty":39,"stock":286,"status":"PENDING","adj":null,"conf":null},"batches":[["20261221-168","SUCCEEDED",275,296],["20261221-167","SUCCEEDED",275,296],["20261221-166","SUCCEEDED",275,296]]}
+1. 预览： 门店 商品 当前库存 该批记录 建议库存 改前 改后估算 建议补货量 改前 改后估算 差值 该批建议状态 S005 杭州滨江店 P023 垃圾袋 3卷 247 286 424 39 177 +138 待确认
+2. 点“确认保存”
+常驻成功提示: × | 已保存：S005 杭州滨江店 / P023 垃圾袋 3卷。参数版本 v275 → v276，修改历史新增 1 条。 | 新参数什么时候生效 | 当前没有批次在排队或计算中。 | 新参数版本 v276 从之后新建的第一个计算批次开始生效（定时或手动触发都算）。 | 下一次定时计算：2026-12-22 02:00（每天 02:00 自动计算）。 | 保存参数不会自动开始计算。去计算批次
+顶栏: 库存计划系统 计划参数 参数导入 计算批次 补货建议 当前参数版本 v276 测试计划员甲（计划员） 退出
+3. 保存后状态 {"meVersion":276,"summaryVersion":276,"configured":296,"missing":4,"param":{"s":6,"c":10,"m":24,"missing":false,"lastVersionNo":276},"historyCount":1,"latestBatch":"20261221-168","overviewCounts":{"pending":295,"adjusted":0,"confirmed":1,"review":0},"suggestion":{"qty":39,"stock":286,"status":"PENDING","adj":null,"conf":null},"batches":[["20261221-168","SUCCEEDED",275,296],["20261221-167","SUCCEEDED",275,296],["20261221-166","SUCCEEDED",275,296]]}
+8 秒后常驻提示仍可见: true
+4. 修改历史(保存后、建批次前): 修改时间	修改人	来源	参数版本	安全库存天数	补货周期	最小起订量	首次用上的批次 | 2026-12-21 20:03:10	测试计划员甲	单条保存	v276	4 → 6	7 → 10	24	尚未被计算批次使用 | 将由之后新建的第一个批次使用

@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { api, ApiError, qs } from '../api/client';
-import { SOURCE_LABEL, type Page, type ParamItem, type ParamSummary, type SaveResult, type Store } from '../api/types';
+import { SOURCE_LABEL, type ConfirmResult, type Page, type ParamItem, type ParamSummary, type Store } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { EmptyState } from '../components/EmptyState';
 import { Pager } from '../components/Pager';
 import { ParamEditDialog } from '../components/ParamEditDialog';
 import { ParamHistoryDrawer } from '../components/ParamHistoryDrawer';
+import { EffectTiming } from '../components/EffectTiming';
+import { StickyNotice } from '../components/StickyNotice';
 import { useToast } from '../components/Toast';
 import { formatDateTime } from '../lib/format';
 
@@ -39,6 +41,7 @@ export function ParamsPage() {
   const [editing, setEditing] = useState<ParamItem | null>(null);
   const [history, setHistory] = useState<ParamItem | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
+  const [saved, setSaved] = useState<ConfirmResult | null>(null);
 
   const loadSummary = useCallback(async () => {
     const s = await api<ParamSummary>('/api/params/summary');
@@ -73,23 +76,29 @@ export function ParamsPage() {
     setPage(1);
   }
 
-  function onSaved(r: SaveResult) {
+  /** 确认保存成功：常驻提示（FR-019）、行高亮、刷新统计与顶栏版本。 */
+  function onSaved(r: ConfirmResult) {
     setEditing(null);
-    if (!r.changed) {
-      toast('没有改动，未保存。参数版本不变。', 'warn', 5000);
-      return;
-    }
-    setFlash(key(r.item));
-    toast(
-      <>
-        已保存。参数版本 v{r.versionBefore} → <b>v{r.versionAfter}</b>，之后开始的计算批次使用新值。
-      </>,
-      'success',
-      6000,
-    );
+    setSaved(r);
+    if (r.item) setFlash(key(r.item));
+    setVersion(r.versionAfter);
+    window.scrollTo(0, 0);
     void loadSummary();
     void loadList(applied, page);
   }
+
+  const onNoChange = useCallback(() => {
+    setEditing(null);
+    toast('没有改动，未保存。参数版本不变。', 'warn', 5000);
+  }, [toast]);
+
+  const onCancelled = useCallback(
+    (v: number) => {
+      setEditing(null);
+      toast(v >= 0 ? `已取消。参数没有保存，参数版本仍为 v${v}。` : '已取消。参数没有保存。', 'info', 4000);
+    },
+    [toast],
+  );
 
   const v = summary?.currentVersion;
   const versionNote = v
@@ -104,7 +113,7 @@ export function ParamsPage() {
         <div>
           <h1>计划参数</h1>
           <div className="muted">
-            按门店、商品维护安全库存天数、补货周期和最小起订量。每次保存成功，参数整体形成一个新版本，之后开始的计算批次使用新版本。
+            按门店、商品维护安全库存天数、补货周期和最小起订量。提交后先查看这次修改的影响，确认后才保存；每次保存成功，参数整体形成一个新版本，之后新建的计算批次使用新版本。
           </div>
         </div>
         <div className="actions">
@@ -113,6 +122,16 @@ export function ParamsPage() {
           </Link>
         </div>
       </div>
+
+      {saved && saved.item && (
+        <StickyNotice onClose={() => setSaved(null)}>
+          <b>
+            已保存：{saved.item.storeCode} {saved.item.storeName} / {saved.item.productCode} {saved.item.productName}。
+          </b>
+          参数版本 v{saved.versionBefore} → <b>v{saved.versionAfter}</b>，修改历史新增 {saved.revisionCount} 条。
+          <EffectTiming timing={saved.timing} mode="saved" />
+        </StickyNotice>
+      )}
 
       <div className="card">
         <div className="stats">
@@ -285,7 +304,15 @@ export function ParamsPage() {
         {data && data.items.length > 0 && <Pager total={data.total} page={data.page} size={data.size} onGo={setPage} />}
       </div>
 
-      {editing && <ParamEditDialog item={editing} onClose={() => setEditing(null)} onSaved={onSaved} />}
+      {editing && (
+        <ParamEditDialog
+          item={editing}
+          onClose={() => setEditing(null)}
+          onSaved={onSaved}
+          onNoChange={onNoChange}
+          onCancelled={onCancelled}
+        />
+      )}
       {history && <ParamHistoryDrawer item={history} onClose={() => setHistory(null)} />}
     </>
   );

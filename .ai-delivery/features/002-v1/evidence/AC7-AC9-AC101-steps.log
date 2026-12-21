@@ -1,0 +1,23 @@
+== AC9 读不到定时规则：开关 schedule-unavailable（计划员乙），S005-P027 6/5/48 → 7/5/48 预览并确认
+开开关 204
+预览“与计算的先后” 与计算的先后 | 当前没有批次在排队或计算中。 | 确认后生成参数版本 v279（当前 v278），从保存之后新建的第一个计算批次开始生效（定时或手动触发都算）。 | 暂时无法获取下一次定时计算时间。 | 保存参数不会自动开始计算。去计算批次
+保存后提示 × | 已保存：S005 杭州滨江店 / P027 绿茶 250g。参数版本 v278 → v279，修改历史新增 1 条。 | 新参数什么时候生效 | 当前没有批次在排队或计算中。 | 新参数版本 v279 从之后新建的第一个计算批次开始生效（定时或手动触发都算）。 | 暂时无法获取下一次定时计算时间。 | 保存参数不会自动开始计算。去计算批次
+批次页定时规则(乙，开关打开) 计算批次 | 每天 02:00 自动计算一批，也可以手动触发。每批在开始时锁定当时最新的参数版本，整批按这一版计算；计算过程中修改或导入的参数只影响之后的批次。 | 刷新 | 手动触发计算 | 定时规则暂时无法读取。同一时间只允许一批在排队或计算中；定时时间到时已有批次在计算，本次定时记为“已跳过”。 | 本页每 10 秒自动刷新状态 | 批次号	触发方式	状态	开始计算时间	完成时间	参数版本	缺少参数	建议条数	操作 | 20261221-170	手动 · 测试计划员甲	成功	2026-12-21 20:04:03	2026-12-21 20:04:03	v278	4	296	查看建议 | 20261221-169	手动
+关开关 204
+== AC7 视为没有成功批次：开关 no-successful-batch（计划员乙），S005-P028 10/7/0 → 11/7/0 预览并确认
+开开关 204
+操作前 {"meVersion":279,"summaryVersion":279,"configured":296,"missing":4,"param":{"s":10,"c":7,"m":0,"missing":false,"lastVersionNo":1},"historyCount":0,"latestBatch":"20261221-170","overviewCounts":{"pending":296,"adjusted":0,"confirmed":0,"review":0},"suggestion":{"qty":32,"stock":124,"status":"PENDING","adj":null,"conf":null},"batches":[["20261221-170","SUCCEEDED",278,296],["20261221-169","SUCCEEDED",276,296],["20261221-168","SUCCEEDED",275,296]]}
+预览文字 保存前确认：这次修改的影响 | × | 这是预览，参数还没有保存：参数值、参数版本、修改历史和补货建议都没有变化。确认保存后才生效。 | 要保存的修改 | 门店 | S005 杭州滨江店 | 商品 | P028 燕麦片 1kg | 参数	现值	新值	是否修改 | 安全库存天数	10	11	修改 | 补货周期（天）	7	7	不变 | 最小起订量	0	0	不变 | 对补货建议的影响 | 还没有已完成的计算批次，无法估算建议变化。你仍可以确认保存。 | 与计算的先后 | 当前没有批次在排队或计算中。 | 确认后生成参数版本 v280（当前 v279），从保存之后新建的第一个计算批次开始生效（定时或手动触发都算）。 | 下一次定时计算：2026-12-22 02:00（每天 02:00 自动计算）。 | 保存参数不会自动开始计算。去计算批次 | 返回修改 | 取消 | 确认保存
+保存后提示 × | 已保存：S005 杭州滨江店 / P028 燕麦片 1kg。参数版本 v279 → v280，修改历史新增 1 条。 | 新参数什么时候生效 | 当前没有批次在排队或计算中。 | 新参数版本 v280 从之后新建的第一个计算批次开始生效（定时或手动触发都算）。 | 下一次定时计算：2026-12-22 02:00（每天 02:00 自动计算）。 | 保存参数不会自动开始计算。去计算批次
+保存后 {"meVersion":280,"summaryVersion":280,"configured":296,"missing":4,"param":{"s":11,"c":7,"m":0,"missing":false,"lastVersionNo":280},"historyCount":1,"latestBatch":"20261221-170","overviewCounts":{"pending":296,"adjusted":0,"confirmed":0,"review":0},"suggestion":{"qty":32,"stock":124,"status":"PENDING","adj":null,"conf":null},"batches":[["20261221-170","SUCCEEDED",278,296],["20261221-169","SUCCEEDED",276,296],["20261221-168","SUCCEEDED",275,296]]}
+关开关 204
+== AC-101 单条估算失败：开关 impact-estimate-failure（计划员乙），S005-P029 4/10/12 → 5/10/12
+开开关 204
+操作前 {"meVersion":280,"summaryVersion":280,"configured":296,"missing":4,"param":{"s":4,"c":10,"m":12,"missing":false,"lastVersionNo":1},"historyCount":0,"latestBatch":"20261221-170","overviewCounts":{"pending":296,"adjusted":0,"confirmed":0,"review":0},"suggestion":{"qty":92,"stock":196,"status":"PENDING","adj":null,"conf":null},"batches":[["20261221-170","SUCCEEDED",278,296],["20261221-169","SUCCEEDED",276,296],["20261221-168","SUCCEEDED",275,296]]}
+失败画面文字 保存前确认：这次修改的影响 | × | 暂时无法估算这次修改的影响，参数没有保存。请稍后重试；如果一直失败，请联系系统管理员。 | 要保存的修改 | 门店 | S005 杭州滨江店 | 商品 | P029 蜂蜜 500g | 参数	现值	新值	是否修改 | 安全库存天数	4	5	修改 | 补货周期（天）	10	10	不变 | 最小起订量	12	12	不变 | 取消 | 重试
+失败画面按钮 ["×","取消","重试"]
+失败时 {"meVersion":280,"summaryVersion":280,"configured":296,"missing":4,"param":{"s":4,"c":10,"m":12,"missing":false,"lastVersionNo":1},"historyCount":0,"latestBatch":"20261221-170","overviewCounts":{"pending":296,"adjusted":0,"confirmed":0,"review":0},"suggestion":{"qty":92,"stock":196,"status":"PENDING","adj":null,"conf":null},"batches":[["20261221-170","SUCCEEDED",278,296],["20261221-169","SUCCEEDED",276,296],["20261221-168","SUCCEEDED",275,296]]}
+仍失败时点“重试”后按钮 ["×","取消","重试"]
+关开关 204
+关开关后“重试”按钮 ["×","返回修改","取消","确认保存"]
+取消后 {"meVersion":280,"summaryVersion":280,"configured":296,"missing":4,"param":{"s":4,"c":10,"m":12,"missing":false,"lastVersionNo":1},"historyCount":0,"latestBatch":"20261221-170","overviewCounts":{"pending":296,"adjusted":0,"confirmed":0,"review":0},"suggestion":{"qty":92,"stock":196,"status":"PENDING","adj":null,"conf":null},"batches":[["20261221-170","SUCCEEDED",278,296],["20261221-169","SUCCEEDED",276,296],["20261221-168","SUCCEEDED",275,296]]}

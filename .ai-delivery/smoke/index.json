@@ -7,13 +7,29 @@
     "source" : {
       "deliveryId" : "DLV-20261220-8BA81CA6EAF3"
     },
-    "lastSeconds" : null
+    "lastSeconds" : 21
   }, {
     "id" : "SMK-002",
     "title" : "补货建议确认与调整",
     "command" : "cd e2e && npm ci && npx playwright test tests/suggestions.spec.ts",
     "source" : {
       "deliveryId" : "DLV-20261220-8BA81CA6EAF3"
+    },
+    "lastSeconds" : 10
+  }, {
+    "id" : "SMK-003",
+    "title" : "单条保存前的影响预览",
+    "command" : "cd e2e && npm ci && npx playwright test tests/param-preview.spec.ts",
+    "source" : {
+      "deliveryId" : "DLV-20261221-BB2517EB95F2"
+    },
+    "lastSeconds" : null
+  }, {
+    "id" : "SMK-004",
+    "title" : "导入前的影响预览",
+    "command" : "cd e2e && npm ci && npx playwright test tests/import-preview.spec.ts",
+    "source" : {
+      "deliveryId" : "DLV-20261221-BB2517EB95F2"
     },
     "lastSeconds" : null
   } ]

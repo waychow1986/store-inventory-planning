@@ -1,0 +1,19 @@
+S005-P023 → 4/7/24：confirm 200
+S005-P024 → 4/14/12：confirm 200
+S005-P025 → 6/7/48：confirm 200
+S005-P026 → 5/3/12：confirm 200
+S005-P027 → 6/5/48：confirm 200
+S005-P028 → 10/7/0：confirm 200
+S005-P030 → 14/7/12：confirm 200
+S005-P021 → 7/14/24：nochange 200
+S004-P003 → 6/14/0：confirm 200
+S004-P004 → 3/5/24：confirm 200
+S004-P005 → 5/7/12：confirm 200
+还原导入：200 PENDING_CONFIRM 行 64
+确认：200 v308
+S008-P009 恢复为缺少参数：200
+还原后：版本 v309，已设参数 296，缺少参数 4
+关闭开关 /calc-hold：200
+关闭开关 /schedule-unavailable：204
+关闭开关 /no-successful-batch：204
+关闭开关 /impact-estimate-failure：204

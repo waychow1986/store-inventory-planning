@@ -6,24 +6,26 @@ import com.storeplanning.invplan.common.AllowedQuery;
 import com.storeplanning.invplan.common.ApiException;
 import com.storeplanning.invplan.common.PageResult;
 import com.storeplanning.invplan.common.QueryParams;
+import com.storeplanning.invplan.impact.PreviewService;
+import com.storeplanning.invplan.impact.SessionKey;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.Set;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 public class ParamController {
     private final ParamRepository repo;
-    private final ParamService service;
+    private final PreviewService previews;
     private final ParamVersionService versions;
 
-    public ParamController(ParamRepository repo, ParamService service, ParamVersionService versions) {
+    public ParamController(ParamRepository repo, PreviewService previews, ParamVersionService versions) {
         this.repo = repo;
-        this.service = service;
+        this.previews = previews;
         this.versions = versions;
     }
 
@@ -50,10 +52,12 @@ public class ParamController {
         return repo.list(store, keyword, status, q.paging());
     }
 
-    @PutMapping("/api/params/{storeCode}/{productCode}")
-    public ParamService.SaveResult save(@PathVariable String storeCode, @PathVariable String productCode,
-                                        @RequestBody(required = false) JsonNode body, CurrentPlanner planner) {
-        return service.save(storeCode, productCode, body, planner);
+    /** 单条影响预览（替换原直接保存，计划 3.2）：校验通过且有改动时生成预览，不保存。 */
+    @PostMapping("/api/params/{storeCode}/{productCode}/impact-preview")
+    public PreviewService.SingleResult preview(@PathVariable String storeCode, @PathVariable String productCode,
+                                               @RequestBody(required = false) JsonNode body, CurrentPlanner planner,
+                                               HttpServletRequest request) {
+        return previews.previewSingle(storeCode, productCode, body, planner, SessionKey.of(request));
     }
 
     @GetMapping("/api/params/{storeCode}/{productCode}/history")

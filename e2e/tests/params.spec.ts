@@ -28,7 +28,7 @@ test('AC1～AC3：查找、修改并保存、校验失败不变、没有改动�
     await dialog.getByRole('textbox', { name: '安全库存天数' }).fill('61');
     await dialog.getByRole('textbox', { name: '补货周期' }).fill('');
     await dialog.getByRole('textbox', { name: '最小起订量' }).fill('2.5');
-    await dialog.getByRole('button', { name: '保存' }).click();
+    await dialog.getByRole('button', { name: '下一步：查看影响' }).click();
     await expect(dialog.getByRole('alert')).toHaveText('保存不成功，请修改标红的字段。参数保持原值。');
     await expect(dialog.getByRole('textbox', { name: '安全库存天数' })).toHaveAttribute('aria-invalid', 'true');
     await expect(dialog).toContainText('安全库存天数需在 0～60 之间（允许 0～60 的整数）');
@@ -41,8 +41,10 @@ test('AC1～AC3：查找、修改并保存、校验失败不变、没有改动�
     await dialog.getByRole('textbox', { name: '安全库存天数' }).fill(String(newSafety));
     await dialog.getByRole('textbox', { name: '补货周期' }).fill(String(original.cycleDays));
     await dialog.getByRole('textbox', { name: '最小起订量' }).fill(String(original.moq));
-    await dialog.getByRole('button', { name: '保存' }).click();
-    await expect(page.getByText(/已保存。参数版本 v\d+ → v\d+/)).toBeVisible();
+    await dialog.getByRole('button', { name: '下一步：查看影响' }).click();
+    // Feature 002：先出影响预览，确认后才保存；成功提示常驻页面
+    await page.getByRole('dialog', { name: '保存前确认：这次修改的影响' }).getByRole('button', { name: '确认保存' }).click();
+    await expect(page.getByRole('status').filter({ hasText: '已保存' })).toContainText(/v\d+ → v\d+/);
     await expect(table.locator('tbody tr').first()).toContainText(String(newSafety));
     await expect(table.locator('tbody tr').first()).toContainText(PLANNER_A.name);
     const v1 = await currentVersion(api);
@@ -55,11 +57,11 @@ test('AC1～AC3：查找、修改并保存、校验失败不变、没有改动�
     await expect(top).toContainText('单条保存');
     await expect(top).toContainText(`v${v1}`);
     await expect(top).toContainText(`${original.safetyDays} → ${newSafety}`);
-    await page.getByRole('button', { name: '关闭' }).click();
+    await page.getByRole('button', { name: '关闭', exact: true }).click();
 
     // FR-016：三项都没变，提示没有改动，版本不变
     await page.getByRole('button', { name: `编辑 ${KEY}` }).click();
-    await page.getByRole('dialog', { name: '编辑参数' }).getByRole('button', { name: '保存' }).click();
+    await page.getByRole('dialog', { name: '编辑参数' }).getByRole('button', { name: '下一步：查看影响' }).click();
     await expect(page.getByText('没有改动，未保存。参数版本不变。')).toBeVisible();
     expect(await currentVersion(api)).toBe(v1);
 

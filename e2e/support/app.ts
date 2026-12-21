@@ -69,8 +69,12 @@ export class Api {
 }
 
 /** 测试环境造数入口。 */
-export async function support(api: APIRequestContext, method: 'POST' | 'PUT', path: string, data: unknown = {}) {
-  const r = await api.fetch(`/api/test-support/${path}`, { method, data, headers: { 'X-Test-Support-Token': testSupportToken() } });
+export async function support(api: APIRequestContext, method: 'GET' | 'POST' | 'PUT', path: string, data: unknown = {}) {
+  const r = await api.fetch(`/api/test-support/${path}`, {
+    method,
+    data: method === 'GET' ? undefined : data,
+    headers: { 'X-Test-Support-Token': testSupportToken() },
+  });
   expect(r.status(), `造数入口 ${path}`).toBeLessThan(300);
   return r.status() === 200 ? r.json() : null;
 }
@@ -133,6 +137,29 @@ export async function triggerBatch(api: Api): Promise<string> {
   throw new Error('无法触发批次');
 }
 
+/**
+ * 打开暂停开关后触发一批，并确认它确实被挡在“计算中”（暂停开关的状态中登记了该批），返回该批。
+ * 测试环境的同一计算队列上可能还有不遵守暂停开关的消费者（例如共用依赖、没有注入测试令牌的实例），
+ * 它取走的批次会立即算完：这种情况下重新来一次（含 prepare，例如重新保存一次参数），最多 8 次。
+ */
+export async function triggerHeldBatch(api: Api, prepare?: (attempt: number) => Promise<void>): Promise<BatchJson> {
+  for (let attempt = 0; attempt < 8; attempt++) {
+    await waitNoActive(api);
+    await setHold(api.ctx, true);
+    if (prepare) await prepare(attempt);
+    const no = await triggerBatch(api);
+    const deadline = Date.now() + 60_000;
+    while (Date.now() < deadline) {
+      const state = (await support(api.ctx, 'GET', 'calc-hold')) as { heldBatchNos: string[] };
+      if (state.heldBatchNos.includes(no)) return findBatch(api, no);
+      const b = await findBatch(api, no);
+      if (b.status !== 'QUEUED' && b.status !== 'RUNNING') break;
+      await new Promise((r) => setTimeout(r, 500));
+    }
+  }
+  throw new Error('连续多次触发的批次都没有被暂停开关挡住');
+}
+
 export async function triggerAndWait(api: Api): Promise<string> {
   const no = await triggerBatch(api);
   await waitBatch(api, no, 'SUCCEEDED');
@@ -155,10 +182,60 @@ export async function getParam(api: Api, store: string, product: string): Promis
   return it;
 }
 
-export async function setParam(api: Api, store: string, product: string, v: { safetyDays: number; cycleDays: number; moq: number }) {
-  const r = await api.put(`/api/params/${store}/${product}`, v);
-  expect(r.status()).toBe(200);
+export interface ParamValues {
+  safetyDays: number;
+  cycleDays: number;
+  moq: number;
+}
+
+/** 单条影响预览（不保存）。 */
+export async function previewParam(api: Api, store: string, product: string, v: ParamValues) {
+  const r = await api.post(`/api/params/${store}/${product}/impact-preview`, v);
+  expect(r.status(), `预览 ${store}-${product}`).toBe(200);
   return r.json();
+}
+
+export async function confirmPreview(api: Api, previewId: string) {
+  return api.post(`/api/param-previews/${previewId}/confirmation`, {});
+}
+
+/**
+ * 单条保存 = 影响预览 + 确认（Feature 002）。返回确认结果（versionBefore、versionAfter、item）；
+ * 三项都与现值相同时返回 { changed: false, versionBefore, versionAfter }（版本不变）。
+ */
+export async function setParam(api: Api, store: string, product: string, v: ParamValues) {
+  const p = await previewParam(api, store, product, v);
+  if (!p.changed) return { changed: false, versionBefore: p.currentVersion, versionAfter: p.currentVersion, item: p.item };
+  const r = await confirmPreview(api, p.preview.previewId);
+  expect(r.status(), `确认保存 ${store}-${product}`).toBe(200);
+  return { changed: true, ...(await r.json()) };
+}
+
+/** 上传导入文件；校验通过且有改动时确认。返回 { upload, confirm }（confirm 为空表示没有出预览）。 */
+export async function importAndConfirm(api: Api, fileName: string, buffer: Buffer) {
+  const r = await api.upload(fileName, buffer);
+  expect(r.status()).toBe(200);
+  const upload = await r.json();
+  if (upload.status !== 'PENDING_CONFIRM' || !upload.preview) return { upload, confirm: null };
+  const c = await confirmPreview(api, upload.preview.previewId);
+  expect(c.status(), '确认导入').toBe(200);
+  return { upload, confirm: await c.json() };
+}
+
+/** 按登录名生效的测试开关（schedule-unavailable / impact-estimate-failure / no-successful-batch）。 */
+export async function plannerSwitch(api: APIRequestContext, path: string, loginName: string, flag: string, on: boolean) {
+  const r = await api.fetch(`/api/test-support/${path}`, {
+    method: 'PUT',
+    data: { loginName, [flag]: on },
+    headers: { 'X-Test-Support-Token': testSupportToken() },
+  });
+  expect(r.status(), `测试开关 ${path}`).toBe(204);
+}
+
+/** 最近成功批次的批次号。 */
+export async function latestSuccessful(api: Api): Promise<string | null> {
+  const ov = await api.json<{ batch: { batchNo: string } | null }>('/api/suggestions/overview');
+  return ov.batch?.batchNo ?? null;
 }
 
 export async function currentVersion(api: Api): Promise<number> {

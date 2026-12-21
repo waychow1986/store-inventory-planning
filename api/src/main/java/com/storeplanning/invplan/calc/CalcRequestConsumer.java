@@ -54,7 +54,7 @@ public class CalcRequestConsumer {
             return;
         }
         try {
-            hold.awaitRelease();
+            hold.awaitRelease(req.batchNo());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }

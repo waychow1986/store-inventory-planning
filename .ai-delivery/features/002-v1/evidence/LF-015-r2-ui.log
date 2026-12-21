@@ -1,0 +1,17 @@
+# LF-015 第 2 轮重验 · 界面量测（补货建议页，最近成功批次 20261221-238，点“只看这些”后；最后一行为门店 S005 不加复核筛选）
+登录 e2e-planner-a 成功，到达 /params
+最近成功批次 20261221-238 参数版本 413 reviewCount 1
+视口 1440 状态单元格 <td class="status-cell"><span class="tag green">已确认</span><span class="review" tabindex="0" aria-describedby="_r_0_">参数已变，建议复核<span id="_r_0_" role="tooltip" class="review-tip" hidden="">本批使用参数版本 v413；这个门店商品的参数在之后被修改过（最近一次：v415，2026-12-21 21:12，测试计划员甲，单条保存），现值与本批所用参数相同，但仍算修改过。确认数量和“已确认”状态不变。</span></span></td>
+视口 1440 带复核标记的行数 1
+视口 1440: “已确认”标签 x=982,y=419,w=54,h=22；复核标记 x=1042,y=419,w=124,h=22 → 同一行、在状态标签右侧
+视口 1440: 页面 scrollWidth=1440 innerWidth=1440
+视口 1920 状态单元格 <td class="status-cell"><span class="tag green">已确认</span><span class="review" tabindex="0" aria-describedby="_r_0_">参数已变，建议复核<span id="_r_0_" role="tooltip" class="review-tip" hidden="">本批使用参数版本 v413；这个门店商品的参数在之后被修改过（最近一次：v415，2026-12-21 21:12，测试计划员甲，单条保存），现值与本批所用参数相同，但仍算修改过。确认数量和“已确认”状态不变。</span></span></td>
+视口 1920 带复核标记的行数 1
+视口 1920: “已确认”标签 x=1222,y=419,w=54,h=22；复核标记 x=1282,y=419,w=124,h=22 → 同一行、在状态标签右侧
+视口 1920: 页面 scrollWidth=1920 innerWidth=1920
+视口 390 状态单元格 <td class="status-cell"><span class="tag green">已确认</span><span class="review" tabindex="0" aria-describedby="_r_0_">参数已变，建议复核<span id="_r_0_" role="tooltip" class="review-tip" hidden="">本批使用参数版本 v413；这个门店商品的参数在之后被修改过（最近一次：v415，2026-12-21 21:12，测试计划员甲，单条保存），现值与本批所用参数相同，但仍算修改过。确认数量和“已确认”状态不变。</span></span></td>
+视口 390 带复核标记的行数 1
+视口 390: “已确认”标签 x=787,y=1017,w=54,h=22；复核标记 x=847,y=1017,w=124,h=22 → 同一行、在状态标签右侧
+视口 390: 页面 scrollWidth=390 innerWidth=390
+门店 S005 不加复核筛选（1440）：行「 S005 杭州滨江店 P001 纯牛奶 250ml×12 67 7.57 13 7 0 152 85 — 已确认参数已变，建议复核 参数历史 记录」；“已确认” x=977,y=419,w=54,h=22；复核标记 x=1037,y=419,w=124,h=22；行高 40；操作列「参数历史
+记录」右边界 1337，视口 1440，scrollWidth 1440

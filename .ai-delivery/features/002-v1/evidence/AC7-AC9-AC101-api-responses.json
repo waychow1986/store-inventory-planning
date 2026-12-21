@@ -1,0 +1,319 @@
+[
+ {
+  "url": "/api/params/S005/P027/impact-preview",
+  "status": 200,
+  "body": {
+   "changed": true,
+   "currentVersion": 278,
+   "item": {
+    "storeCode": "S005",
+    "storeName": "杭州滨江店",
+    "productCode": "P027",
+    "productName": "绿茶 250g",
+    "missing": false,
+    "safetyDays": 6,
+    "cycleDays": 5,
+    "moq": 48,
+    "lastVersionNo": 1,
+    "updatedByName": null,
+    "updatedAt": null
+   },
+   "preview": {
+    "previewId": "7ab8ccf7-4489-473f-b0d5-adab782f8b2d",
+    "kind": "SINGLE",
+    "baseVersion": 278,
+    "createdAt": "2026-12-21T20:05:53+08:00",
+    "item": {
+     "storeCode": "S005",
+     "storeName": "杭州滨江店",
+     "productCode": "P027",
+     "productName": "绿茶 250g",
+     "rowNo": null,
+     "before": {
+      "safetyDays": 6,
+      "cycleDays": 5,
+      "moq": 48
+     },
+     "after": {
+      "safetyDays": 7,
+      "cycleDays": 5,
+      "moq": 48
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 6,
+      "cycleDays": 5,
+      "moq": 48
+     },
+     "currentStock": 117,
+     "suggestedStockBefore": 150,
+     "suggestedStockAfter": 164,
+     "qtyBefore": 48,
+     "qtyAfter": 48,
+     "qtyDiff": 0,
+     "qtyChanged": false,
+     "suggestionStatus": "PENDING"
+    },
+    "compareBatch": {
+     "batchNo": "20261221-170",
+     "paramVersionNo": 278,
+     "calcDate": "2026-12-21"
+    },
+    "impact": {
+     "changedCount": 0,
+     "newlyIncludedCount": 0
+    },
+    "timing": {
+     "currentVersion": 278,
+     "nextVersion": 279,
+     "activeBatch": null,
+     "schedule": {
+      "available": false,
+      "nextTriggerAt": null,
+      "description": "定时规则暂时无法读取"
+     }
+    }
+   }
+  }
+ },
+ {
+  "url": "/api/param-previews/7ab8ccf7-4489-473f-b0d5-adab782f8b2d/confirmation",
+  "status": 200,
+  "body": {
+   "previewId": "7ab8ccf7-4489-473f-b0d5-adab782f8b2d",
+   "kind": "SINGLE",
+   "versionBefore": 278,
+   "versionAfter": 279,
+   "revisionCount": 1,
+   "item": {
+    "storeCode": "S005",
+    "storeName": "杭州滨江店",
+    "productCode": "P027",
+    "productName": "绿茶 250g",
+    "missing": false,
+    "safetyDays": 7,
+    "cycleDays": 5,
+    "moq": 48,
+    "lastVersionNo": 279,
+    "updatedByName": "测试计划员乙",
+    "updatedAt": "2026-12-21T20:05:54+08:00"
+   },
+   "importRecord": null,
+   "timing": {
+    "currentVersion": 279,
+    "nextVersion": null,
+    "activeBatch": null,
+    "schedule": {
+     "available": false,
+     "nextTriggerAt": null,
+     "description": "定时规则暂时无法读取"
+    }
+   },
+   "duplicate": false
+  }
+ },
+ {
+  "url": "/api/params/S005/P028/impact-preview",
+  "status": 200,
+  "body": {
+   "changed": true,
+   "currentVersion": 279,
+   "item": {
+    "storeCode": "S005",
+    "storeName": "杭州滨江店",
+    "productCode": "P028",
+    "productName": "燕麦片 1kg",
+    "missing": false,
+    "safetyDays": 10,
+    "cycleDays": 7,
+    "moq": 0,
+    "lastVersionNo": 1,
+    "updatedByName": null,
+    "updatedAt": null
+   },
+   "preview": {
+    "previewId": "5f03c943-e41b-4caf-9491-9718bc7f5df1",
+    "kind": "SINGLE",
+    "baseVersion": 279,
+    "createdAt": "2026-12-21T20:05:58+08:00",
+    "item": {
+     "storeCode": "S005",
+     "storeName": "杭州滨江店",
+     "productCode": "P028",
+     "productName": "燕麦片 1kg",
+     "rowNo": null,
+     "before": {
+      "safetyDays": 10,
+      "cycleDays": 7,
+      "moq": 0
+     },
+     "after": {
+      "safetyDays": 11,
+      "cycleDays": 7,
+      "moq": 0
+     },
+     "inBatch": false,
+     "batchParams": null,
+     "currentStock": null,
+     "suggestedStockBefore": null,
+     "suggestedStockAfter": null,
+     "qtyBefore": null,
+     "qtyAfter": null,
+     "qtyDiff": null,
+     "qtyChanged": false,
+     "suggestionStatus": null
+    },
+    "compareBatch": null,
+    "impact": null,
+    "timing": {
+     "currentVersion": 279,
+     "nextVersion": 280,
+     "activeBatch": null,
+     "schedule": {
+      "available": true,
+      "nextTriggerAt": "2026-12-22T02:00:00+08:00",
+      "description": "每天 02:00 自动计算"
+     }
+    }
+   }
+  }
+ },
+ {
+  "url": "/api/param-previews/5f03c943-e41b-4caf-9491-9718bc7f5df1/confirmation",
+  "status": 200,
+  "body": {
+   "previewId": "5f03c943-e41b-4caf-9491-9718bc7f5df1",
+   "kind": "SINGLE",
+   "versionBefore": 279,
+   "versionAfter": 280,
+   "revisionCount": 1,
+   "item": {
+    "storeCode": "S005",
+    "storeName": "杭州滨江店",
+    "productCode": "P028",
+    "productName": "燕麦片 1kg",
+    "missing": false,
+    "safetyDays": 11,
+    "cycleDays": 7,
+    "moq": 0,
+    "lastVersionNo": 280,
+    "updatedByName": "测试计划员乙",
+    "updatedAt": "2026-12-21T20:05:59+08:00"
+   },
+   "importRecord": null,
+   "timing": {
+    "currentVersion": 280,
+    "nextVersion": null,
+    "activeBatch": null,
+    "schedule": {
+     "available": true,
+     "nextTriggerAt": "2026-12-22T02:00:00+08:00",
+     "description": "每天 02:00 自动计算"
+    }
+   },
+   "duplicate": false
+  }
+ },
+ {
+  "url": "/api/params/S005/P029/impact-preview",
+  "status": 503,
+  "body": {
+   "code": "IMPACT_ESTIMATE_FAILED",
+   "message": "暂时无法估算这次修改的影响，参数没有保存"
+  }
+ },
+ {
+  "url": "/api/params/S005/P029/impact-preview",
+  "status": 503,
+  "body": {
+   "code": "IMPACT_ESTIMATE_FAILED",
+   "message": "暂时无法估算这次修改的影响，参数没有保存"
+  }
+ },
+ {
+  "url": "/api/params/S005/P029/impact-preview",
+  "status": 200,
+  "body": {
+   "changed": true,
+   "currentVersion": 280,
+   "item": {
+    "storeCode": "S005",
+    "storeName": "杭州滨江店",
+    "productCode": "P029",
+    "productName": "蜂蜜 500g",
+    "missing": false,
+    "safetyDays": 4,
+    "cycleDays": 10,
+    "moq": 12,
+    "lastVersionNo": 1,
+    "updatedByName": null,
+    "updatedAt": null
+   },
+   "preview": {
+    "previewId": "3d267517-3877-43aa-ada8-b30755a7d76d",
+    "kind": "SINGLE",
+    "baseVersion": 280,
+    "createdAt": "2026-12-21T20:06:07+08:00",
+    "item": {
+     "storeCode": "S005",
+     "storeName": "杭州滨江店",
+     "productCode": "P029",
+     "productName": "蜂蜜 500g",
+     "rowNo": null,
+     "before": {
+      "safetyDays": 4,
+      "cycleDays": 10,
+      "moq": 12
+     },
+     "after": {
+      "safetyDays": 5,
+      "cycleDays": 10,
+      "moq": 12
+     },
+     "inBatch": true,
+     "batchParams": {
+      "safetyDays": 4,
+      "cycleDays": 10,
+      "moq": 12
+     },
+     "currentStock": 104,
+     "suggestedStockBefore": 196,
+     "suggestedStockAfter": 210,
+     "qtyBefore": 92,
+     "qtyAfter": 106,
+     "qtyDiff": 14,
+     "qtyChanged": true,
+     "suggestionStatus": "PENDING"
+    },
+    "compareBatch": {
+     "batchNo": "20261221-170",
+     "paramVersionNo": 278,
+     "calcDate": "2026-12-21"
+    },
+    "impact": {
+     "changedCount": 1,
+     "newlyIncludedCount": 0
+    },
+    "timing": {
+     "currentVersion": 280,
+     "nextVersion": 281,
+     "activeBatch": null,
+     "schedule": {
+      "available": true,
+      "nextTriggerAt": "2026-12-22T02:00:00+08:00",
+      "description": "每天 02:00 自动计算"
+     }
+    }
+   }
+  }
+ },
+ {
+  "url": "/api/param-previews/3d267517-3877-43aa-ada8-b30755a7d76d/cancellation",
+  "status": 200,
+  "body": {
+   "previewId": "3d267517-3877-43aa-ada8-b30755a7d76d",
+   "status": "CANCELLED",
+   "currentVersion": 280
+  }
+ }
+]

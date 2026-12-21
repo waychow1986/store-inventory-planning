@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "stepId": "system-current",
+  "result": "done",
+  "summary": "按分支代码更新系统现状：技术层补充 impact 包、影响预览与确认/取消/重新查看影响接口（单条直接保存接口已不存在）、V3 迁移的 param_preview 两表与导入结果取值、影响估算与首次用上批次与复核标记的实现、测试开关与限制；产品层改写单条与导入的预览后确认流程、与计算的先后提示、修改历史“首次用上的批次”、补货建议“参数已变，建议复核”与导出复核筛选，每条注明代码出处。",
+  "asks": [],
+  "outputs": [".ai-delivery/system-current.md"]
+}

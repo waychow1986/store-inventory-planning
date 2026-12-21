@@ -1,11 +1,21 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { api, ApiError } from '../api/client';
-import type { HistoryEntry, HistoryValues, ParamItem } from '../api/types';
+import type { FirstUse, HistoryEntry, HistoryValues } from '../api/types';
 import { formatDateTime } from '../lib/format';
+import { BATCH_STATUS, FIRST_USE_NOT_YET, FIRST_USE_SUPERSEDED } from '../lib/labels';
 import { EmptyState } from './EmptyState';
 import { Modal } from './Modal';
 
 const KEYS: (keyof HistoryValues)[] = ['safetyDays', 'cycleDays', 'moq'];
+
+/** 修改历史抽屉的对象：门店商品的编码与名称（计划参数页、补货建议页共用）。 */
+export interface StoreProductRef {
+  storeCode: string;
+  storeName: string;
+  productCode: string;
+  productName: string;
+}
 
 function Cell({ h, k }: { h: HistoryEntry; k: keyof HistoryValues }) {
   const a = h.after[k];
@@ -24,7 +34,28 @@ export function sourceText(h: Pick<HistoryEntry, 'sourceType' | 'importFileName'
   return '单条保存';
 }
 
-export function ParamHistoryDrawer({ item, onClose }: { item: ParamItem; onClose: () => void }) {
+/** “首次用上的批次”单元格（FR-022、LF-009）。 */
+export function FirstUseCell({ f }: { f: FirstUse | undefined }) {
+  if (!f) return <span className="muted">—</span>;
+  if (f.kind === 'USED' && f.batchNo) {
+    const st = BATCH_STATUS[f.batchStatus ?? ''];
+    return (
+      <>
+        <Link to="/batches">{f.batchNo}</Link> {st && <span className={`tag ${st.tag}`}>{st.text}</span>}
+        {f.batchStatus === 'FAILED' && <div className="small muted">该批失败，没有产生补货建议</div>}
+      </>
+    );
+  }
+  if (f.kind === 'SUPERSEDED') return <span className="muted">{FIRST_USE_SUPERSEDED}</span>;
+  return (
+    <>
+      <span className="tag gray">{FIRST_USE_NOT_YET}</span>
+      <div className="small muted">将由之后新建的第一个批次使用</div>
+    </>
+  );
+}
+
+export function ParamHistoryDrawer({ item, onClose }: { item: StoreProductRef; onClose: () => void }) {
   const [rows, setRows] = useState<HistoryEntry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -55,7 +86,7 @@ export function ParamHistoryDrawer({ item, onClose }: { item: ParamItem; onClose
       {rows && (
         <>
           <div className="small muted" style={{ marginBottom: 8 }}>
-            按时间倒序，共 {rows.length} 条。改前值为空表示新建参数。
+            按时间倒序，共 {rows.length} 条。改前值为空表示新建参数。“首次用上的批次”：创建时锁定的参数版本中，这个门店商品的参数正好是这条修改的批次里最早的一个；已跳过的定时记录不算，失败的批次算并显示状态。
           </div>
           <div className="table-wrap">
             <table className="grid" aria-label="修改历史">
@@ -68,6 +99,7 @@ export function ParamHistoryDrawer({ item, onClose }: { item: ParamItem; onClose
                   <th className="num">安全库存天数</th>
                   <th className="num">补货周期</th>
                   <th className="num">最小起订量</th>
+                  <th>首次用上的批次</th>
                 </tr>
               </thead>
               <tbody>
@@ -80,6 +112,9 @@ export function ParamHistoryDrawer({ item, onClose }: { item: ParamItem; onClose
                     {KEYS.map((k) => (
                       <Cell key={k} h={h} k={k} />
                     ))}
+                    <td className="wrap">
+                      <FirstUseCell f={h.firstUse} />
+                    </td>
                   </tr>
                 ))}
               </tbody>

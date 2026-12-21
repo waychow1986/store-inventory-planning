@@ -1,0 +1,3 @@
+修改参数后导出 S004（不勾选复核） 201 30 门店 S004 杭州西湖店
+导出 {"batchNo":"20261221-176","reviewNeeded":"yes"} 400 {"code":"VALIDATION_FAILED","message":"参数 reviewNeeded 格式不正确","fieldErrors":[{"field":"reviewNeeded","code":"INVALID","message":"参数 reviewNeeded 格式不正确"}]}
+导出 {"batchNo":"20261221-174","reviewNeeded":true} 400 {"code":"VALIDATION_FAILED","message":"较早的批次没有复核标记","fieldErrors":[{"field":"reviewNeeded","code":"INVALID","message":"较早的批次没有复核标记"}]}

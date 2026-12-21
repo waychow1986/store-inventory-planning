@@ -15,3 +15,14 @@ export const SUGGESTION_STATUS: Record<string, { text: string; tag: string }> = 
 export function triggerText(triggerType: string, by?: string | null): string {
   return triggerType === 'SCHEDULED' ? '定时' : `手动${by ? ` · ${by}` : ''}`;
 }
+
+/** 导入记录结果（BR-9）：两种未生效的结果用灰色标签并附说明（LF-013）。 */
+export const IMPORT_PENDING_TEXT = '未确认，未生效';
+export const IMPORT_CANCELLED_TEXT = '已取消，未生效';
+export const IMPORT_PENDING_NOTE = '看完影响预览后没有确认就离开了页面，视为取消';
+export const IMPORT_CANCELLED_NOTE = '在影响预览中取消';
+
+export const REVIEW_TEXT = '参数已变，建议复核';
+
+export const FIRST_USE_NOT_YET = '尚未被计算批次使用';
+export const FIRST_USE_SUPERSEDED = '未被任何批次使用（已被后续修改替代）';

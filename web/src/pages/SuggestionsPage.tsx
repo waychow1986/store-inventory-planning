@@ -3,11 +3,14 @@ import { Link, useSearchParams } from 'react-router';
 import { api, ApiError, qs } from '../api/client';
 import type { Page, Store, SuccessfulBatch, Suggestion, SuggestionOverview } from '../api/types';
 import { EmptyState } from '../components/EmptyState';
+import { ParamHistoryDrawer, type StoreProductRef } from '../components/ParamHistoryDrawer';
+import { ReviewMark } from '../components/ReviewMark';
 import { Pager } from '../components/Pager';
 import { AdjustDialog, AdjustmentLogDrawer, ConfirmDialog, ExportDialog } from '../components/SuggestionDialogs';
 import { useToast } from '../components/Toast';
 import { formatDateTime, formatMinute } from '../lib/format';
-import { SUGGESTION_STATUS, triggerText } from '../lib/labels';
+import { useAuth } from '../auth/AuthContext';
+import { REVIEW_TEXT, SUGGESTION_STATUS, triggerText } from '../lib/labels';
 
 const PAGE_SIZE = 50;
 
@@ -15,7 +18,11 @@ interface Filters {
   store: string;
   keyword: string;
   status: string;
+  /** 只看参数已变、建议复核的（FR-026）。 */
+  review: boolean;
 }
+
+const NO_FILTERS: Filters = { store: '', keyword: '', status: '', review: false };
 
 function errorText(e: unknown) {
   if (!(e instanceof ApiError)) return '系统暂时无法完成操作，请稍后重试';
@@ -28,10 +35,16 @@ function errorText(e: unknown) {
 
 export function SuggestionsPage() {
   const toast = useToast();
+  const { me } = useAuth();
   const [params, setParams] = useSearchParams();
   const batchParam = params.get('batch') ?? '';
   const applied: Filters = useMemo(
-    () => ({ store: params.get('store') ?? '', keyword: params.get('keyword') ?? '', status: params.get('status') ?? '' }),
+    () => ({
+      store: params.get('store') ?? '',
+      keyword: params.get('keyword') ?? '',
+      status: params.get('status') ?? '',
+      review: params.get('review') === '1',
+    }),
     [params],
   );
   const page = Number(params.get('page') ?? '1') || 1;
@@ -46,9 +59,10 @@ export function SuggestionsPage() {
   const [adjusting, setAdjusting] = useState<Suggestion | null>(null);
   const [confirming, setConfirming] = useState<Suggestion[] | null>(null);
   const [logOf, setLogOf] = useState<Suggestion | null>(null);
-  const [exportReq, setExportReq] = useState<Record<string, string | undefined> | null>(null);
+  const [exportReq, setExportReq] = useState<Record<string, string | boolean | undefined> | null>(null);
   const [busy, setBusy] = useState(false);
   const [flash, setFlash] = useState<Set<number>>(new Set());
+  const [historyOf, setHistoryOf] = useState<StoreProductRef | null>(null);
 
   useEffect(() => setForm(applied), [applied]);
 
@@ -74,6 +88,7 @@ export function SuggestionsPage() {
           storeCode: applied.store,
           keyword: applied.keyword.trim(),
           status: applied.status,
+          reviewNeeded: applied.review && ov.editable ? 'true' : undefined,
           page,
           size: PAGE_SIZE,
         })}`,
@@ -99,6 +114,7 @@ export function SuggestionsPage() {
     if (f.store) sp.set('store', f.store);
     if (f.keyword.trim()) sp.set('keyword', f.keyword.trim());
     if (f.status) sp.set('status', f.status);
+    if (f.review) sp.set('review', '1');
     if (next.page && next.page > 1) sp.set('page', String(next.page));
     setParams(sp);
   }
@@ -170,7 +186,7 @@ export function SuggestionsPage() {
             style={{ minWidth: 320, maxWidth: '100%' }}
             disabled={!batches || batches.length === 0}
             value={ob?.batchNo ?? batchParam}
-            onChange={(e) => navigate({ batch: e.target.value, filters: { store: '', keyword: '', status: '' } })}
+            onChange={(e) => navigate({ batch: e.target.value, filters: NO_FILTERS })}
           >
             {(!batches || batches.length === 0) && <option value="">暂无成功批次</option>}
             {batchParam && batches && !batches.some((b) => b.batchNo === batchParam) && <option value={batchParam}>{batchParam}</option>}
@@ -215,7 +231,7 @@ export function SuggestionsPage() {
             <div className="alert warn" role="alert">
               这是较早的批次（最近的成功批次是{' '}
               <Link to={`/suggestions?batch=${encodeURIComponent(overview?.latestBatchNo ?? '')}`}>{overview?.latestBatchNo}</Link>
-              ），只能查看和导出，不能确认或调整。
+              ），只能查看和导出，不能确认或调整。较早批次不显示“参数已变，建议复核”。
             </div>
           )}
           <div className="card">
@@ -230,7 +246,9 @@ export function SuggestionsPage() {
               <div className="s">
                 <div className="k">参数版本</div>
                 <div className="v">v{ob.paramVersionNo}</div>
-                <div className="small muted">整批按此版本计算</div>
+                <div className="small muted">
+                  {editable && me ? `整批按此版本计算 · 当前参数版本 v${me.currentParamVersion}` : '整批按此版本计算'}
+                </div>
               </div>
               <div className="s">
                 <div className="k">建议条数</div>
@@ -251,6 +269,18 @@ export function SuggestionsPage() {
                   <span className="stat-green">{ob.confirmedCount}</span>
                 </div>
               </div>
+              {editable && ob.reviewCount != null && (
+                <div className="s">
+                  <div className="k">{REVIEW_TEXT}</div>
+                  <div className="v stat-orange">{ob.reviewCount}</div>
+                  <div className="small">
+                    <button type="button" className="link-btn" onClick={() => navigate({ filters: { ...NO_FILTERS, review: true } })}>
+                      只看这些
+                    </button>{' '}
+                    <span className="muted">已确认，确认数量与状态不变</span>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
@@ -295,10 +325,16 @@ export function SuggestionsPage() {
                 <option value="CONFIRMED">已确认</option>
               </select>
               </span>
+              {editable && (
+                <label>
+                  <input type="checkbox" checked={form.review} onChange={(e) => setForm({ ...form, review: e.target.checked })} />{' '}
+                  只看参数已变、建议复核的
+                </label>
+              )}
               <button className="btn primary" type="submit">
                 查询
               </button>
-              <button className="btn" type="button" onClick={() => navigate({ filters: { store: '', keyword: '', status: '' } })}>
+              <button className="btn" type="button" onClick={() => navigate({ filters: NO_FILTERS })}>
                 重置
               </button>
               <span style={{ flex: 1 }} />
@@ -323,6 +359,7 @@ export function SuggestionsPage() {
                     storeCode: applied.store || undefined,
                     keyword: applied.keyword.trim() || undefined,
                     status: applied.status || undefined,
+                    reviewNeeded: applied.review && editable ? true : undefined,
                   })
                 }
               >
@@ -333,7 +370,7 @@ export function SuggestionsPage() {
               按门店编码、商品编码排序 · 表中同时列出计算依据（日均预测需求保留 2 位小数；三项参数为本批参数版本中的值）
             </div>
             <div className="table-wrap">
-              <table className="grid" aria-label="补货建议">
+              <table className="grid compact sug-grid" aria-label="补货建议">
                 <thead>
                   <tr>
                     {editable && (
@@ -349,14 +386,14 @@ export function SuggestionsPage() {
                     )}
                     <th>门店</th>
                     <th>商品</th>
-                    <th className="num">当前库存</th>
-                    <th className="num">日均预测需求</th>
-                    <th className="num">安全库存天数</th>
-                    <th className="num">补货周期</th>
-                    <th className="num">最小起订量</th>
-                    <th className="num">建议库存</th>
+                    <th className="num">当前<br />库存</th>
+                    <th className="num">日均<br />预测需求</th>
+                    <th className="num">安全库存<br />天数</th>
+                    <th className="num">补货<br />周期</th>
+                    <th className="num">最小<br />起订量</th>
+                    <th className="num">建议<br />库存</th>
                     <th className="num">建议补货量</th>
-                    <th className="num">调整后数量</th>
+                    <th className="num">调整后<br />数量</th>
                     <th>状态</th>
                     <th>操作</th>
                   </tr>
@@ -396,8 +433,9 @@ export function SuggestionsPage() {
                           {r.moqApplied && <div className="small muted">按起订量补足</div>}
                         </td>
                         <td className="num">{r.adjustedQty != null ? <b>{r.adjustedQty}</b> : <span className="muted">—</span>}</td>
-                        <td>
+                        <td className="status-cell">
                           <span className={`tag ${st.tag}`}>{st.text}</span>
+                          {editable && r.review && <ReviewMark review={r.review} />}
                         </td>
                         <td>
                           <div className="ops">
@@ -410,6 +448,18 @@ export function SuggestionsPage() {
                                   调整
                                 </button>
                               </>
+                            )}
+                            {editable && r.review && (
+                              <button
+                                className="btn link"
+                                type="button"
+                                aria-label={`参数历史 ${key}`}
+                                onClick={() =>
+                                  setHistoryOf({ storeCode: r.storeCode, storeName: r.storeName, productCode: r.productCode, productName: r.productName })
+                                }
+                              >
+                                参数历史
+                              </button>
                             )}
                             <button className="btn link" type="button" aria-label={`记录 ${key}`} onClick={() => setLogOf(r)}>
                               记录
@@ -428,7 +478,7 @@ export function SuggestionsPage() {
                 <br />
                 <span className="small">
                   缺少参数的门店商品不参与计算，不会出现在这里。{' '}
-                  <button type="button" className="link-btn" onClick={() => navigate({ filters: { store: '', keyword: '', status: '' } })}>
+                  <button type="button" className="link-btn" onClick={() => navigate({ filters: NO_FILTERS })}>
                     清除条件
                   </button>
                 </span>
@@ -474,6 +524,7 @@ export function SuggestionsPage() {
       {confirming && <ConfirmDialog items={confirming} busy={busy} onClose={() => setConfirming(null)} onConfirm={() => void doConfirm()} />}
       {logOf && <AdjustmentLogDrawer s={logOf} batchLabel={batchLabel} onClose={() => setLogOf(null)} />}
       {exportReq && <ExportDialog request={exportReq} onClose={() => setExportReq(null)} />}
+      {historyOf && <ParamHistoryDrawer item={historyOf} onClose={() => setHistoryOf(null)} />}
     </>
   );
 }

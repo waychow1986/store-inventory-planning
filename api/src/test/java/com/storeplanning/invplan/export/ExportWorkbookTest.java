@@ -16,7 +16,7 @@ class ExportWorkbookTest {
 
     private static SuggestionDto s(String store, String product, Integer adjusted, String status, String avg) {
         return new SuggestionDto(1, "20261220-01", store, "门店" + store, product, "商品" + product, 12, "2026-12-21", "2026-12-27", 70,
-                avg, 5, 7, 10, 120, 108, false, adjusted, status, null, null, null);
+                avg, 5, 7, 10, 120, 108, false, adjusted, status, null, null, null, null);
     }
 
     @Test

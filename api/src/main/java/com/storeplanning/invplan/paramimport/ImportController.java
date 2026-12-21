@@ -4,6 +4,7 @@ import com.storeplanning.invplan.auth.CurrentPlanner;
 import com.storeplanning.invplan.common.AllowedQuery;
 import com.storeplanning.invplan.common.ApiException;
 import com.storeplanning.invplan.common.QueryParams;
+import com.storeplanning.invplan.impact.SessionKey;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.util.List;
@@ -31,8 +32,21 @@ public class ImportController {
     }
 
     @PostMapping("/api/param-imports")
-    public ImportResult upload(@RequestParam("file") MultipartFile file, CurrentPlanner planner) throws IOException {
-        return service.importFile(file.getOriginalFilename(), file.getSize(), file.getBytes(), planner);
+    public ImportResult upload(@RequestParam("file") MultipartFile file, CurrentPlanner planner, HttpServletRequest request)
+            throws IOException {
+        return service.importFile(file.getOriginalFilename(), file.getSize(), file.getBytes(), planner, SessionKey.of(request));
+    }
+
+    /** 重新查看影响 / 估算失败后重试（计划 3.3）：用同一份已上传文件按最新参数重新校验与估算。 */
+    @PostMapping("/api/param-imports/{importId}/impact-preview")
+    public ImportResult rePreview(@PathVariable long importId, CurrentPlanner planner, HttpServletRequest request) {
+        return service.rePreview(importId, planner, SessionKey.of(request));
+    }
+
+    /** 取消导入（计划 3.3）。 */
+    @PostMapping("/api/param-imports/{importId}/cancellation")
+    public ImportRepository.ImportRecord cancel(@PathVariable long importId, CurrentPlanner planner) {
+        return service.cancel(importId, planner);
     }
 
     @GetMapping("/api/param-imports")

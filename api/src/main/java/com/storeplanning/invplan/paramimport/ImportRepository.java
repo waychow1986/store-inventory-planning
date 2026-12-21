@@ -62,6 +62,53 @@ public class ImportRepository {
                 status, created, updated, unchanged, versionAfter, id);
     }
 
+    /** 导入记录（确认、取消、重新查看影响时读取或加锁）。 */
+    public record Row(long id, String fileName, String objectKey, Long importedById, String importedByName, Instant importedAt,
+                      String status, Integer dataRowCount, Integer createdCount, Integer updatedCount, Integer unchangedCount,
+                      int versionBefore, Integer versionAfter) {
+    }
+
+    private static final String ROW_COLS = "SELECT id, file_name, object_key, imported_by_id, imported_by_name, imported_at, status,"
+            + " data_row_count, created_count, updated_count, unchanged_count, version_before, version_after FROM param_import WHERE id = ?";
+
+    private static Row mapRow(java.sql.ResultSet rs) throws java.sql.SQLException {
+        return new Row(rs.getLong(1), rs.getString(2), rs.getString(3), (Long) rs.getObject(4), rs.getString(5),
+                rs.getTimestamp(6).toInstant(), rs.getString(7), (Integer) rs.getObject(8), (Integer) rs.getObject(9),
+                (Integer) rs.getObject(10), (Integer) rs.getObject(11), rs.getInt(12), (Integer) rs.getObject(13));
+    }
+
+    public Optional<Row> findRow(long id) {
+        return jdbc.query(ROW_COLS, (rs, i) -> mapRow(rs), id).stream().findFirst();
+    }
+
+    /** 按主键锁导入记录（读已提交事务内，计划 5.3）。 */
+    public Optional<Row> lock(long id) {
+        return jdbc.query(ROW_COLS + " FOR UPDATE", (rs, i) -> mapRow(rs), id).stream().findFirst();
+    }
+
+    public void setStatus(long id, String status) {
+        jdbc.update("UPDATE param_import SET status = ? WHERE id = ?", status, id);
+    }
+
+    /** 重新查看影响：同一导入记录按最新参数更新条数与比对时的版本（A-5）。 */
+    public void updatePending(long id, int created, int updated, int unchanged, int versionBefore) {
+        jdbc.update("UPDATE param_import SET created_count = ?, updated_count = ?, unchanged_count = ?, version_before = ? WHERE id = ?",
+                created, updated, unchanged, versionBefore, id);
+    }
+
+    public void reject(long id, String rejectCode, Integer errorRows, Integer errorCount) {
+        jdbc.update("UPDATE param_import SET status = 'REJECTED', reject_code = ?, error_row_count = ?, error_count = ? WHERE id = ?",
+                rejectCode, errorRows, errorCount, id);
+    }
+
+    public Optional<ImportRecord> record(long id) {
+        return jdbc.query("SELECT id, imported_at, imported_by_name, file_name, status, version_after, error_row_count, reject_code, data_row_count"
+                        + " FROM param_import WHERE id = ?",
+                (rs, i) -> new ImportRecord(rs.getLong(1), times.iso(rs.getTimestamp(2)), rs.getString(3), rs.getString(4),
+                        rs.getString(5), (Integer) rs.getObject(6), (Integer) rs.getObject(7), rs.getString(8), (Integer) rs.getObject(9)),
+                id).stream().findFirst();
+    }
+
     public void insertErrors(long importId, List<ImportError> errors) {
         jdbc.batchUpdate("INSERT INTO param_import_error (import_id, row_no, store_code, product_code, column_name, reason, raw_value)"
                         + " VALUES (?, ?, ?, ?, ?, ?, ?)",
