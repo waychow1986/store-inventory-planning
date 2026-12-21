@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>参数导入 - 库存计划系统</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<main>
+  <div class="page-head">
+    <div><h1>参数导入</h1><div class="muted">上传 Excel（.xlsx）或 CSV 文件批量设置参数。系统先整体校验；全部通过且有改动时，先显示这次导入的影响，确认后才一次生效。有任何一行出错，所有参数保持导入前不变。</div></div>
+    <a class="btn" href="params.html">返回计划参数</a>
+  </div>
+
+  <div class="two-col">
+    <div>
+      <div class="steps" id="steps"></div>
+      <div class="card" id="upCard">
+        <div class="drop">
+          <div class="big">选择要导入的文件</div>
+          <div class="small" style="margin-bottom:12px">支持 .xlsx、.csv，不超过 10 MB、5,000 行数据</div>
+          <input type="file" id="file" accept=".xlsx,.csv">
+        </div>
+        <div id="picked" style="margin-top:12px"></div>
+        <div style="margin-top:12px;display:flex;gap:10px;align-items:center">
+          <button class="btn primary" id="btnGo" disabled>开始校验</button>
+          <span class="small" style="border:1px dashed #b49b4a;background:#fffdf5;padding:2px 8px;border-radius:4px">原型模拟校验结果：
+            <select id="sim" style="height:24px;font-size:12px"><option value="preview">全部通过、有改动</option><option value="errors">有错误行</option><option value="nochange">全部与现值相同</option></select></span>
+        </div>
+      </div>
+      <div id="result"></div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2>文件格式</h2>
+        <div class="small" style="line-height:1.9">
+          第一行为表头，必须包含：门店编码、商品编码、安全库存天数、补货周期、最小起订量（顺序不限，多余列忽略）。<br>
+          · 文件中出现的门店商品新增或覆盖参数，没出现的保持不变。<br>
+          · 同一门店商品在文件中出现多次算错误。<br>
+          · 确认导入后参数版本加一；已经开始的计算批次仍按它开始时的版本计算。
+        </div>
+        <div style="margin-top:10px;display:flex;gap:8px"><button class="btn sm" onclick="toast('原型：下载模板 参数导入模板.xlsx')">下载 .xlsx 模板</button><button class="btn sm" onclick="toast('原型：下载模板 参数导入模板.csv')">下载 .csv 模板</button></div>
+      </div>
+      <div class="card">
+        <h2>最近导入</h2>
+        <table class="grid"><thead><tr><th>时间</th><th>文件</th><th>结果</th></tr></thead><tbody id="recent"></tbody></table>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script src="import.js"></script>
+</body>
+</html>

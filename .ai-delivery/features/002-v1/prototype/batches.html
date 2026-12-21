@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>计算批次 - 库存计划系统</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<main>
+  <div class="page-head">
+    <div><h1>计算批次</h1><div class="muted">每批在创建时锁定当时最新的参数版本，整批按这一版计算；之后修改或导入的参数只影响之后新建的批次。（本页保持现状）</div></div>
+    <div style="display:flex;gap:8px"><button class="btn" onclick="toast('已刷新')">刷新</button><button class="btn primary" id="btnRun">手动触发计算</button></div>
+  </div>
+  <div id="banner"></div>
+  <div class="card">
+    <div class="filters" style="justify-content:space-between;margin-bottom:10px">
+      <div class="small muted">定时计算：每天 02:00（下一次 2026-12-21 02:00）。同一时间只允许一批在排队或计算中。</div>
+      <div class="small muted">本页每 10 秒自动刷新状态</div>
+    </div>
+    <div class="table-wrap"><table class="grid">
+      <thead><tr><th>批次号</th><th>触发方式</th><th>状态</th><th>开始计算时间</th><th>完成时间</th><th>参数版本</th><th class="num">缺少参数</th><th class="num">建议条数</th><th>操作</th></tr></thead>
+      <tbody id="tb"></tbody>
+    </table></div>
+    <div class="pager" id="pg"></div>
+  </div>
+</main>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+var st = qs('state');
+renderChrome('batches.html', st === 'after-save' ? 41 : CUR_VERSION);
+var list = BATCHES.slice();
+if (st === 'running') list.unshift({ id: '20261220-03', trig: '手动', by: USERS.other, status: '计算中', start: '2026-12-20 15:20:11', end: '', ver: 40, missing: 4, count: null });
+if (st === 'after-save') list.unshift({ id: '20261221-01', trig: '定时', status: '成功', start: '2026-12-21 02:00:00', end: '2026-12-21 02:01:41', ver: 41, missing: 3, count: 297, fresh: true });
+function statusTag(b) {
+  var m = { '成功': 'green', '失败': 'red', '已跳过': 'gray', '计算中': 'blue', '排队中': 'purple' };
+  var h = b.status === '计算中' ? '<span class="tag blue"><span class="spin"></span>计算中</span>' : '<span class="tag ' + m[b.status] + '">' + b.status + '</span>';
+  if (b.note) h += '<div class="small" style="white-space:normal;max-width:260px;color:' + (b.status === '失败' ? '#b42318' : '#6b7280') + '">' + b.note + '</div>';
+  return h;
+}
+$('tb').innerHTML = list.map(function (b) {
+  var act = b.status === '成功' ? '<a href="suggestions.html?batch=' + b.id + '">查看建议</a>' : '<span class="muted">—</span>';
+  return '<tr' + (b.fresh ? ' class="hl"' : '') + '><td>' + b.id + '</td><td>' + (b.trig === '手动' ? '手动 · ' + b.by : '定时') + '</td><td>' + statusTag(b) + '</td><td>' + b.start + '</td><td>' + (b.end || '—') + '</td><td><b>' + (b.ver ? 'v' + b.ver : '—') + '</b></td>' +
+    '<td class="num">' + (b.missing == null ? '—' : b.missing) + '</td><td class="num">' + (b.count == null ? '—' : b.count) + '</td><td>' + act + '</td></tr>';
+}).join('');
+$('pg').innerHTML = pager(list.length + 31, 1, 20, function () { toast('原型：翻页'); });
+if (st === 'running') $('banner').innerHTML = '<div class="alert info"><span class="spin"></span>批次 <b>20261220-03</b> 正在计算（参数版本 v40）。完成前不能再触发新的计算。此时保存的参数不影响这一批。</div>';
+if (st === 'after-save') $('banner').innerHTML = '<div class="alert success">原型场景：昨天 15:32 保存参数生成 v41，保存成功提示写的是“新参数版本 v41 从之后新建的第一个批次开始生效”。之后新建的第一批 <b>20261221-01</b> 显示参数版本 <b>v41</b>，与提示一致。修改历史中那条记录随之显示“首次用上的批次 20261221-01 成功”。</div>';
+$('btnRun').onclick = function () { toast(st === 'running' ? '<b>已有批次在计算</b>，请等它完成后再触发。' : '原型：手动触发确认框（保持现状）', st === 'running' ? 'error' : ''); };
+</script>
+</body>
+</html>

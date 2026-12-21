@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>补货建议 - 库存计划系统</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<main>
+  <div class="page-head">
+    <div><h1>补货建议</h1><div class="muted">按批次查看每个门店商品的建议库存和补货量。参数变化后，已确认建议的确认数量和状态不变；最近一个成功批次中，参数在该批之后被修改过的已确认建议会标出“参数已变，建议复核”。</div></div>
+    <div class="filters"><label>批次</label><select id="fBatch" style="min-width:380px"></select></div>
+  </div>
+  <div id="body"></div>
+</main>
+<div class="mask" id="mask"></div>
+<div class="modal" id="mExport">
+  <div class="mh"><span>导出补货建议</span><button class="x" onclick="closeLayers()">×</button></div>
+  <div class="mb" id="xBody"></div>
+  <div class="mf"><button class="btn" onclick="closeLayers()">关闭</button></div>
+</div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script src="suggestions.js"></script>
+</body>
+</html>

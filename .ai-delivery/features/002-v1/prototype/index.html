@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>本次改动导览 - 库存计划系统</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<main class="guide">
+  <div class="page-head"><div><h1>本次改动：修改参数前先看影响</h1>
+    <div class="muted">原型（第 1 轮）。数据写死，演示时间为 2026-12-20 15:30。当前参数版本 v40；最近一个成功批次 20261220-02 用的是 v38，之后有 v39、v40 两次修改。
+    带 <span class="tbd pending">待定</span> 标记的是意图没有写、原型先按推荐画出的规则，等产品负责人决定。</div></div>
+    <a class="btn primary" href="params.html">从计划参数开始</a></div>
+
+  <div class="card"><h2>1. 单条保存前的影响预览</h2>
+  <table class="grid"><thead><tr><th style="width:300px">画面 / 状态</th><th>看点</th><th>对应</th></tr></thead><tbody>
+    <tr><td><a href="params.html?demo=preview">提交后先出影响预览</a></td><td>编辑框按钮改为“下一步：查看影响”；预览列出门店商品、对比批次号、会变化的建议条数（0 或 1）、建议补货量改前 / 改后（估算）/ 差值；这条建议已确认的，提前说明保存后会出复核标记。此时顶栏版本仍是 v40。</td><td class="ac">AC1 AC2 AC6 AC16</td></tr>
+    <tr><td><a href="params.html?demo=preview-same">建议数量不变</a></td><td>库存足够，改起订量不影响建议：会变化 0 条，差值 0。</td><td class="ac">AC6</td></tr>
+    <tr><td><a href="params.html?demo=preview-new">为缺少参数的门店商品新建参数</a></td><td>“改前”显示“该批未参与计算”，条数注明“新增参与计算 1 条”。</td><td class="ac">假设 5</td></tr>
+    <tr><td><a href="params.html?demo=preview&ctx=nobatch">还没有已完成的批次</a></td><td>写明“还没有已完成的计算批次，无法估算建议变化”，仍可确认保存。</td><td class="ac">AC7</td></tr>
+    <tr><td><a href="params.html?demo=preview-fail">影响估算失败</a></td><td>不能保存，只能重试或取消。</td><td class="ac">待定 R3</td></tr>
+    <tr><td><a href="params.html?demo=conflict">确认时参数已被他人修改</a></td><td>不保存，提示“参数已被他人修改，请重新查看影响后再保存”，回到编辑框保留填写值；顶栏版本只因他人保存变为 v41。</td><td class="ac">AC17</td></tr>
+    <tr><td><a href="params.html?demo=saved">确认保存成功</a></td><td>版本 v40 → v41；常驻提示写明新参数从哪一批开始生效、下一次定时计算时间。点该行“历史”可见新记录“尚未被计算批次使用”。</td><td class="ac">AC4 AC9 AC10 AC12</td></tr>
+    <tr><td><a href="params.html?demo=nochange">三项都没改</a></td><td>保持现状：提示“没有改动，未保存。参数版本不变。”，不出预览。</td><td class="ac">AC5</td></tr>
+  </tbody></table></div>
+
+  <div class="card"><h2>2. 导入前的影响预览</h2>
+  <table class="grid"><thead><tr><th style="width:300px">画面 / 状态</th><th>看点</th><th>对应</th></tr></thead><tbody>
+    <tr><td><a href="import.html?state=preview">校验通过后的影响预览</a></td><td>步骤变为 上传 › 校验 › 查看影响 › 确认生效。只列与现值不同的 96 个门店商品（119 行中 23 行与现值相同）；涉及门店、商品列表；会变化的建议条数；逐个门店商品的改前 / 改后 / 差值，分页、按门店筛选。</td><td class="ac">AC3 AC6</td></tr>
+    <tr><td><a href="import.html?state=success">确认导入成功</a></td><td>版本 v40 → v41，每个改动记一条历史，附生效提示。</td><td class="ac">AC4</td></tr>
+    <tr><td><a href="import.html?state=cancelled">在预览中取消</a></td><td>什么都不改；导入记录显示“已取消，未生效”。离开页面的显示“未确认，未生效”（见最近导入）。</td><td class="ac">AC4 假设 6</td></tr>
+    <tr><td><a href="import.html?state=conflict">确认时参数已被他人修改</a></td><td>不生效，提示需要重新查看影响；可用同一文件重新预览。</td><td class="ac">AC17</td></tr>
+    <tr><td><a href="import.html?state=preview&ctx=nobatch">还没有已完成的批次</a></td><td>只列门店商品与参数变化，写明无法估算。</td><td class="ac">AC7</td></tr>
+    <tr><td><a href="import.html?state=errors">有错误行</a> · <a href="import.html?state=nochange">全部与现值相同</a></td><td>保持现状，不出预览。</td><td class="ac">AC5</td></tr>
+  </tbody></table></div>
+
+  <div class="card"><h2>3. 与计算的先后（预览中和保存成功后）</h2>
+  <table class="grid"><thead><tr><th style="width:300px">画面 / 状态</th><th>看点</th><th>对应</th></tr></thead><tbody>
+    <tr><td><a href="params.html?demo=preview&ctx=running">预览：有批次正在计算</a> · <a href="params.html?demo=saved&ctx=running">保存成功</a> · <a href="import.html?state=preview&ctx=running">导入预览</a></td><td>写明批次 20261220-03、它用的 v40，以及“新参数不影响这一批，从之后新建的批次开始生效”。</td><td class="ac">AC8</td></tr>
+    <tr><td><a href="params.html?demo=preview&ctx=queued">预览：有批次在排队</a></td><td>同上，状态为排队。</td><td class="ac">AC8</td></tr>
+    <tr><td><a href="params.html?demo=preview">预览：没有批次在计算</a></td><td>新参数从之后新建的第一个批次开始生效；下一次定时计算 2026-12-21 02:00（与批次页一致）。</td><td class="ac">AC9</td></tr>
+    <tr><td><a href="params.html?demo=preview&ctx=nosched">读不到定时规则</a></td><td>写明“暂时无法获取下一次定时计算时间”。</td><td class="ac">AC9</td></tr>
+    <tr><td><a href="batches.html?state=after-save">保存后新建的第一批</a></td><td>批次 20261221-01 的参数版本 v41，与保存成功提示一致。</td><td class="ac">AC10 AC11</td></tr>
+  </tbody></table></div>
+
+  <div class="card"><h2>4. 事后追溯</h2>
+  <table class="grid"><thead><tr><th style="width:300px">画面 / 状态</th><th>看点</th><th>对应</th></tr></thead><tbody>
+    <tr><td><a href="params.html?demo=history">修改历史（S001 / P004 鸡蛋）</a></td><td>新增列“首次用上的批次”：v40 尚未被使用；v39 “未被任何批次使用（已被后续修改替代）”；v38 由 20261220-02 成功用上。</td><td class="ac">AC12 AC13</td></tr>
+    <tr><td><a href="params.html?demo=history&ctx=running">同上，有批次正在计算时</a></td><td>v40 那条显示“20261220-03 计算中”。</td><td class="ac">假设 3</td></tr>
+    <tr><td><a href="batches.html">计算批次</a> · <a href="suggestions.html">补货建议概要</a></td><td>每批显示参数版本，保持现状。</td><td class="ac">AC11</td></tr>
+  </tbody></table></div>
+
+  <div class="card"><h2>5. 已确认建议的复核标记</h2>
+  <table class="grid"><thead><tr><th style="width:300px">画面 / 状态</th><th>看点</th><th>对应</th></tr></thead><tbody>
+    <tr><td><a href="suggestions.html?only=review">最近成功批次：需要复核的建议</a></td><td>已确认、且参数在 v38 之后改过的建议，状态旁显示“参数已变，建议复核”，确认数量与状态不变；S002 / P012 改了又改回原值，仍显示。</td><td class="ac">AC14 假设 7</td></tr>
+    <tr><td><a href="suggestions.html?store=S001">同批中不该出标记的</a></td><td>S001 的 P003（已调整）、P005（待确认）参数也改过，但不显示标记；参数没改过的已确认建议也不显示。</td><td class="ac">AC15</td></tr>
+    <tr><td><a href="suggestions.html?batch=20261220-01">较早批次</a></td><td>不显示标记。</td><td class="ac">AC15</td></tr>
+    <tr><td><a href="suggestions.html?demo=export">导出</a></td><td>导出文件不带标记，其余保持现状。</td><td class="ac">AC14</td></tr>
+  </tbody></table></div>
+</main>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>renderChrome(null);</script>
+</body>
+</html>
