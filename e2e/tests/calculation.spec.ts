@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { Api, csv, getParam, HEADER, importAndConfirm, setHold, setParam, support, triggerAndWait, triggerBatch, waitBatch, waitNoActive } from '../support/app';
+import { Api, csv, getParam, HEADER, importAndConfirm, setHold, setParam, support, triggerAndWait, triggerHeldBatch, waitBatch } from '../support/app';
 import { checkEnv } from '../support/env';
 
 test.beforeAll(() => checkEnv());
@@ -80,10 +80,9 @@ test('AC12：一批开始后再单条修改或导入参数，该批全部建议�
   const api = await Api.login();
   const a = await getParam(api, 'S007', 'P019');
   const b = await getParam(api, 'S007', 'P018');
-  await waitNoActive(api);
-  await setHold(api.ctx, true);
   try {
-    const no = await triggerBatch(api);
+    // 确认该批确实被暂停开关挡在“计算中”（同一队列上可能有不遵守开关的消费者）
+    const { batchNo: no } = await triggerHeldBatch(api);
     await waitBatch(api, no, 'RUNNING', 60_000);
     await setParam(api, 'S007', 'P019', { safetyDays: 57, cycleDays: 29, moq: 997 });
     // Feature 002：导入预览后确认，结果为“成功”（APPLIED）

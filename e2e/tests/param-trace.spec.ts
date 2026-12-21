@@ -8,7 +8,7 @@ import {
   setParam,
   support,
   triggerAndWait,
-  triggerBatch,
+  triggerHeldBatch,
   waitBatch,
   waitNoActive,
   type ParamValues,
@@ -79,11 +79,12 @@ test('AC12、AC13：保存后“尚未被计算批次使用”，之后新建的
 test('AC-106、AC11：首次被计算中的批次用上时显示“计算中”，该批超时失败后显示“失败”与说明；批次页与建议概要显示参数版本', async ({ page }) => {
   const api = await Api.login();
   const orig = await getParam(api, STORE, 'P022');
-  await waitNoActive(api);
   try {
-    const saved = await setParam(api, STORE, 'P022', { ...values(orig), moq: orig.moq! + 5 });
-    await setHold(api.ctx, true);
-    const no = await triggerBatch(api);
+    // 先保存再触发；该批没有被暂停开关挡住（同一队列上可能有不遵守开关的消费者）时，换一个值重新保存再触发
+    let saved: { versionAfter: number } = { versionAfter: -1 };
+    const { batchNo: no } = await triggerHeldBatch(api, async (attempt) => {
+      saved = await setParam(api, STORE, 'P022', { ...values(orig), moq: orig.moq! + 5 + attempt });
+    });
     await waitBatch(api, no, 'RUNNING', 60_000);
     let h = await history(api, 'P022');
     expect(h[0].versionNo).toBe(saved.versionAfter);

@@ -15,7 +15,8 @@
   - 预览按登录会话绑定：会话标识只存 SHA-256 摘要（`SessionKey`）；别人或另一会话的确认、取消、明细一律 404。
   - 确认事务按计划在读已提交级别、锁顺序 `param_head` → `param_import` → `param_preview`；定时规则在事务外读取。
   - 离开导入页：站内跳转用 `useBlocker` + `window.confirm('离开将放弃本次导入，参数不会生效')`，关闭 / 刷新用 `beforeunload`（按产品负责人决定 DC-HT-DLV-20261221-BB2517EB95F2-0002）。
-- 下一步：交付测试环境；平台执行 `bash e2e/run.sh`（含本次四个新用例文件）与冒烟集。
+  - 准备测试环境退回（第 2 轮，见“修复说明 F-1”）：判定为用例与测试暂停开关的问题，不是产品错误；暂停开关登记被挡住的批次，三个依赖“计算中”批次的用例改为确认该批确实被挡住、否则重来。
+- 下一步：交付测试环境；平台执行 `bash e2e/run.sh` 与冒烟集。
 
 ## 偏离计划的说明（非实质）
 
@@ -73,6 +74,17 @@ LF-014（浏览器自带的离开询问）没有截图：浏览器自带对话�
 | `e2e/tests/import.spec.ts` | 成功导入改为出现影响预览后点“确认导入”，成功后点“再导入一个文件”再看最近导入（成功画面按原型占满宽度）；模板用例接受“没有改动”或影响预览（出现预览时取消） |
 | `e2e/tests/calculation.spec.ts`（冒烟 SMK-001） | 计算中导入改为上传 + 确认，断言导入记录为 `APPLIED`；命令与断言含义不变（计划 K-9） |
 
+准备测试环境退回后（第 2 轮，理由见“修复说明 F-1”）另改：
+
+| 文件 | 改动 | 理由 |
+|---|---|---|
+| `e2e/support/app.ts` | `support` 增加 `GET`；新增 `triggerHeldBatch(api, prepare?)`：打开暂停开关、触发一批，等到 `GET /api/test-support/calc-hold` 的 `heldBatchNos` 含该批才返回；该批未被挡住就算完时重新来一次（含 `prepare`），最多 8 次 | 测试环境同一计算队列上有不遵守暂停开关的消费者，原写法拿到的批次可能立即算完 |
+| `e2e/tests/batches.spec.ts`（AC18、AC-101、AC-102，Feature 001 已有用例） | 打开暂停开关并触发改为 `triggerHeldBatch` | 同上；断言不变 |
+| `e2e/tests/param-preview.spec.ts`（AC8） | 同上 | 同上；断言不变 |
+| `e2e/tests/param-trace.spec.ts`（AC-106、AC11） | 同上；保存参数放进 `prepare`，每次重来按 `moq + 5 + 次数` 重新保存，使“首次用上”的批次就是被挡住的那一批 | 同上；断言不变 |
+| `e2e/tests/calculation.spec.ts` AC12（冒烟 SMK-001） | 同上 | 同上；断言与命令不变，只是用了共用夹具，不属于冒烟用例更新 |
+| `api/.../it/BatchIT.java#onlyOneActiveBatchAtATime` | 增加断言：该批计算中时 `CalcHold.heldBatchNos()` 与 `GET /api/test-support/calc-hold` 含该批；算完后不再含 | 覆盖新增的登记 |
+
 ## 计划中待验证假设的结果
 
 | 编号 | 结果 |
@@ -81,3 +93,17 @@ LF-014（浏览器自带的离开询问）没有截图：浏览器自带对话�
 | H-2 | `createBrowserRouter` + 页面内 `<Routes>` 下 `useBlocker` 可用：本机端到端 AC-102 中顶栏导航被拦下并显示规定文字，选“取消”留在本页、选“确定”离开。 |
 | H-3 | 本机 Chromium 中，上传并点击页面后 `page.reload()` 与 `page.close({ runBeforeUnload: true })` 都出现 `beforeunload` 对话框（端到端 AC-102 通过）。 |
 | H-4 | 集成测试 `ImportPreviewIT#readCommittedWritesAreAllowed` 读 `@@binlog_format` 通过（dev 实例为 `ROW`/`MIXED` 或未开二进制日志）；三组并发用例（确认与取消 20 次、估算失败后重试与取消 20 次、两个导入同时重试 20 次）均无死锁、无 500。 |
+
+## 修复说明
+
+### F-1 准备测试环境：三个依赖“计算中”批次的端到端用例失败（第 2 轮退回）
+
+- 症状：`batches.spec.ts` AC18、`param-preview.spec.ts` AC8、`param-trace.spec.ts` AC-106 在打开暂停开关（`PUT /api/test-support/calc-hold`）后触发的批次没有停在“计算中”，而是很快成功（等“计算中”时拿到“成功”；预览写“当前没有批次在排队或计算中”；修改历史显示该批“成功”）。重跑时没有别的命令同时在跑，仍失败。
+- 判断：不是产品错误。计算、暂停开关与 `batches.spec.ts` AC18 自 Feature 001 起都没有改过，这条用例此前通过。暂停开关只对注入了测试令牌的实例生效（`CalcHold.held()`）；按平台说明，已发布交付的模拟运行环境沿用同一组 `test` 依赖实例，且不带 `testOnly` 的测试令牌，它的计算消费者与测试环境的实例共用同一个计算请求队列，取走的批次不受暂停开关约束、立即算完。会话中读不到测试环境，这一来源没有在测试环境中直接证实。
+- 本机复现：用 dev 依赖起两个实例，一个带测试令牌（8080，页面经 5173 转发），一个不带（8081，共用同一组依赖）。修改前三条用例全过（只有一个实例时）；加上不带令牌的实例后 `param-trace.spec.ts` AC-106 失败，症状与退回日志一致（修改历史显示“20261221-11 成功”），不带令牌的实例日志中有 2 个批次计算完成。
+- 根因：用例假设队列上所有计算消费者都遵守暂停开关，只凭“计算中”状态判断该批已被挡住。
+- 修改：`CalcHold.awaitRelease(batchNo)` 在等待期间把批次号登记在 Redis 集合 `invplan:test:calc-held-batches`（35 分钟过期，结束等待即移除）；新增 `GET /api/test-support/calc-hold` 返回 `held` 与 `heldBatchNos`（契约只增不改，`openapi.yaml` 已补）；三条用例改用 `triggerHeldBatch`（见“改了哪个用例与理由”）。只在测试造数入口开放时生效，正式环境不涉及。
+- 修改后：同样两个实例下，`batches.spec.ts` AC18 与 `param-trace.spec.ts` AC-106 各连续 4 次、`param-preview.spec.ts` AC8 连续 3 次全部通过。
+- 可能影响的验收标准：只涉及上述用例所证明的 AC8、AC11、AC12、AC-106 与 Feature 001 的 AC18；产品行为不变。
+- 冒烟 SMK-001（`calculation.spec.ts` AC12）同样等该批“计算中”，有同样的风险，一并改用 `triggerHeldBatch`；命令与断言含义不变。
+- 最终验证（两个实例并存）：`calculation.spec.ts` AC12 通过（不带令牌的实例取走 2 批后重来成功）；`batches.spec.ts`、`param-preview.spec.ts`、`param-trace.spec.ts` 全部 14 条通过（80 秒；13 个批次中 7 个被不带令牌的实例取走）。

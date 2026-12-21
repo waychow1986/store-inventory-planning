@@ -1148,6 +1148,21 @@ paths:
         "403": { description: TEST_SUPPORT_TOKEN_INVALID }
         "404": { description: 未开放 }
   /api/test-support/calc-hold:
+    get:
+      summary: 计算等待的状态，以及正在被它挡住的批次号（只登记遵守该开关的计算消费者手上的批次）
+      security: [{ testSupportToken: [] }]
+      responses:
+        "200":
+          description: 当前状态
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  held: { type: boolean }
+                  heldBatchNos: { type: array, items: { type: string } }
+        "403": { description: TEST_SUPPORT_TOKEN_INVALID }
+        "404": { description: 未开放 }
     put:
       summary: 置/清计算等待（批次置为“计算中”后等待，直到清除或 35 分钟）
       security: [{ testSupportToken: [] }]

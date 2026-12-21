@@ -39,6 +39,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.session.Session;
 import org.springframework.session.SessionRepository;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -111,6 +112,13 @@ public class TestSupportController {
         long instance = registrar.runNow();
         log.info("测试入口：经 PowerJob 立即运行定时任务，实例 {}", instance);
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(Map.of("powerJobInstanceId", instance));
+    }
+
+    /** 暂停开关的状态，以及正在被它挡住的批次号（遵守开关的计算消费者登记）。 */
+    @GetMapping("/api/test-support/calc-hold")
+    public Map<String, Object> calcHoldState(@RequestHeader(value = HEADER, required = false) String token) {
+        guard(token);
+        return Map.of("held", hold.held(), "heldBatchNos", List.copyOf(hold.heldBatchNos()));
     }
 
     @PutMapping("/api/test-support/calc-hold")

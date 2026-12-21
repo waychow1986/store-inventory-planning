@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { Api, findBatch, loginUi, pageOfBatch, setHold, support, triggerBatch, waitBatch, waitNoActive, type BatchJson } from '../support/app';
+import { Api, findBatch, loginUi, pageOfBatch, setHold, support, triggerBatch, triggerHeldBatch, waitBatch, waitNoActive, type BatchJson } from '../support/app';
 import { checkEnv } from '../support/env';
 
 test.beforeAll(() => checkEnv());
@@ -94,10 +94,9 @@ test('AC8、AC9：手动触发先确认，列表立即出现排队中的批次�
 
 test('AC18、AC-101、AC-102：已有批次在计算时手动触发被拒、定时记“已跳过”；超时判失败，迟到结果不写入', async ({ page }) => {
   const api = await Api.login();
-  await waitNoActive(api);
-  await setHold(api.ctx, true);
   try {
-    const no = await triggerBatch(api);
+    // 确认该批确实被暂停开关挡在“计算中”（同一队列上可能有不遵守开关的消费者）
+    const { batchNo: no } = await triggerHeldBatch(api);
     await waitBatch(api, no, 'RUNNING', 60_000);
     await loginUi(page, undefined, '/batches');
     await expect(page.getByRole('status', { name: '活动批次' })).toContainText(no);

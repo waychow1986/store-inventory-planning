@@ -69,8 +69,12 @@ export class Api {
 }
 
 /** 测试环境造数入口。 */
-export async function support(api: APIRequestContext, method: 'POST' | 'PUT', path: string, data: unknown = {}) {
-  const r = await api.fetch(`/api/test-support/${path}`, { method, data, headers: { 'X-Test-Support-Token': testSupportToken() } });
+export async function support(api: APIRequestContext, method: 'GET' | 'POST' | 'PUT', path: string, data: unknown = {}) {
+  const r = await api.fetch(`/api/test-support/${path}`, {
+    method,
+    data: method === 'GET' ? undefined : data,
+    headers: { 'X-Test-Support-Token': testSupportToken() },
+  });
   expect(r.status(), `造数入口 ${path}`).toBeLessThan(300);
   return r.status() === 200 ? r.json() : null;
 }
@@ -131,6 +135,29 @@ export async function triggerBatch(api: Api): Promise<string> {
     expect(r.status()).toBe(409);
   }
   throw new Error('无法触发批次');
+}
+
+/**
+ * 打开暂停开关后触发一批，并确认它确实被挡在“计算中”（暂停开关的状态中登记了该批），返回该批。
+ * 测试环境的同一计算队列上可能还有不遵守暂停开关的消费者（例如共用依赖、没有注入测试令牌的实例），
+ * 它取走的批次会立即算完：这种情况下重新来一次（含 prepare，例如重新保存一次参数），最多 8 次。
+ */
+export async function triggerHeldBatch(api: Api, prepare?: (attempt: number) => Promise<void>): Promise<BatchJson> {
+  for (let attempt = 0; attempt < 8; attempt++) {
+    await waitNoActive(api);
+    await setHold(api.ctx, true);
+    if (prepare) await prepare(attempt);
+    const no = await triggerBatch(api);
+    const deadline = Date.now() + 60_000;
+    while (Date.now() < deadline) {
+      const state = (await support(api.ctx, 'GET', 'calc-hold')) as { heldBatchNos: string[] };
+      if (state.heldBatchNos.includes(no)) return findBatch(api, no);
+      const b = await findBatch(api, no);
+      if (b.status !== 'QUEUED' && b.status !== 'RUNNING') break;
+      await new Promise((r) => setTimeout(r, 500));
+    }
+  }
+  throw new Error('连续多次触发的批次都没有被暂停开关挡住');
 }
 
 export async function triggerAndWait(api: Api): Promise<string> {

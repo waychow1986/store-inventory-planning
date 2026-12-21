@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "stepId": "implement",
+  "result": "done",
+  "summary": "准备测试环境退回的 3 条端到端失败判定为用例与测试暂停开关的问题，不是产品错误。测试环境的计算队列上有不遵守暂停开关的消费者（推断为共用 test 依赖、不带测试令牌的模拟运行环境实例），被它取走的“暂停”批次立即算完。本机加一个不带令牌的实例后复现了同样症状（param-trace AC-106 显示“20261221-11 成功”）。修改：CalcHold 登记被挡住的批次号，新增 GET /api/test-support/calc-hold（只在测试造数入口开放时可用）；batches AC18、param-preview AC8、param-trace AC-106、冒烟 SMK-001 的 AC12 改用 triggerHeldBatch（确认被挡住才继续，否则重来），断言不变。实际运行：格式与静态检查、构建全部通过（10 秒）；api 单元测试 60 条与 web 单元测试 17 条通过（约 6 秒）；集成测试 51 条通过（197 秒，BatchIT 新增被挡批次登记的断言，修改前因缺少 heldBatchNos 编译不过）。端到端（本机，两个实例并存）：calculation AC12 通过；batches、param-preview、param-trace 三个文件全部 14 条通过（80 秒，13 个批次中 7 个被不带令牌的实例取走）。修改前三条失败用例只有一个实例时通过，加上第二个实例后 AC-106 失败。没有运行的：其余既有端到端用例与冒烟集，按约定由平台在测试环境执行；没有在测试环境中验证。",
+  "asks": [],
+  "outputs": [
+    ".ai-delivery/features/002-v1/reports/implementation.md",
+    "api/src/main/java/com/storeplanning/invplan/calc/CalcHold.java",
+    "api/src/main/java/com/storeplanning/invplan/calc/CalcRequestConsumer.java",
+    "api/src/main/java/com/storeplanning/invplan/testsupport/TestSupportController.java",
+    "api/src/main/resources/static/openapi.yaml",
+    "api/src/test/java/com/storeplanning/invplan/it/BatchIT.java",
+    "e2e/support/app.ts",
+    "e2e/tests/batches.spec.ts",
+    "e2e/tests/calculation.spec.ts",
+    "e2e/tests/param-preview.spec.ts",
+    "e2e/tests/param-trace.spec.ts"
+  ],
+  "implementation": {
+    "selfDecided": [
+      {
+        "note": "编码计划第 9 节 K-1、第 15 节第 1、2 条；端到端 AC-102 对关闭、刷新只断言出现 beforeunload 对话框",
+        "title": "离开导入页的询问以 DC-HT-DLV-20261221-BB2517EB95F2-0002 为准，取代 FR-015 / AC-102 中关闭、刷新一项的文字要求：站内跳转用浏览器自带确认框显示“离开将放弃本次导入，参数不会生效”；关闭、刷新、地址栏跳转出现浏览器自带的离开询问（文字为浏览器固定文字）即达标"
+      },
+      {
+        "note": "规格第 12 节“取消预览后的轻提示文字”",
+        "title": "在单条影响预览中点“取消”或关闭后，轻提示“已取消。参数没有保存，参数版本仍为 vN。”"
+      },
+      {
+        "note": "避免参数不合规时画面闪一下；LF-004",
+        "title": "估算进行中的等待显示：提交后超过 150 毫秒仍未返回才切换到“正在按最近一次已完成批次估算影响……参数还没有保存。”画面，此时“确认保存”不可点"
+      },
+      {
+        "note": "规格第 12 节，按原型",
+        "title": "单条预览中的“在补货建议中查看”链接按对比批次、门店、商品编码筛选；导入成功后提供“去计划参数查看”“再导入一个文件”"
+      },
+      {
+        "note": "避免留下可确认的旧预览",
+        "title": "“返回修改”与关闭、取消单条预览时，把服务端那份预览置为已取消（页面上不可见，不改参数、版本与历史）"
+      },
+      {
+        "note": "LF-013 的说明对正在查看的那条不适用",
+        "title": "最近导入中，当前页面正在查看的那条导入的说明写“正在查看影响，尚未确认”，其余“未确认，未生效”的说明写“看完影响预览后没有确认就离开了页面，视为取消”"
+      },
+      {
+        "note": "计划未写此情况；实现报告 P-7",
+        "title": "重新查看影响时，同一已上传文件按现有规则重新校验不通过（预置数据下不会发生），导入记录改为“未生效”并给出错误清单，按现有拒绝结果显示"
+      },
+      {
+        "note": "R10；说明框固定定位，避免被表格滚动容器裁掉",
+        "title": "复核标记的悬停说明写成：本批使用参数版本 vN；之后最近一次修改（版本、时间到分钟、修改人、来源“单条保存”或“导入：文件名 第 N 行”）；现值与本批相同时注明“仍算修改过”；末尾“确认数量和‘已确认’状态不变。”"
+      },
+      {
+        "note": "辅助说明，按这类产品的惯例",
+        "title": "补货建议页复核条数卡下附“已确认，确认数量与状态不变”；导入影响预览底部写明确认后将生成的参数版本号"
+      },
+      {
+        "note": "规格第 12 节“列表或筛选结果为空时的说明”",
+        "title": "导入影响预览明细与筛选结果为空时显示“没有符合条件的门店商品”"
+      },
+      {
+        "note": "与原型的偏离：原型为“门店商品”一列；860 px 弹框放不下计划第 7.2 节要求的九列",
+        "title": "单条影响预览明细表中门店、商品两列的编码与名称分两行显示；手机宽下明细表横向滚动"
+      }
+    ],
+    "smokeUpdates": []
+  }
+}

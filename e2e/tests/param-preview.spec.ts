@@ -12,9 +12,8 @@ import {
   setHold,
   setParam,
   triggerAndWait,
-  triggerBatch,
+  triggerHeldBatch,
   waitBatch,
-  waitNoActive,
   type ParamValues,
 } from '../support/app';
 import { checkEnv, PLANNER_A, PLANNER_B } from '../support/env';
@@ -307,10 +306,9 @@ test('AC9：没有批次在计算时写明下一次定时计算时间，与批�
 test('AC8：有批次在计算时，预览与保存后的提示写明该批与所用版本、不影响这一批；该批完成后仍为保存前版本', async ({ page }) => {
   const api = await Api.login();
   const orig = await getParam(api, STORE, 'P004');
-  await waitNoActive(api);
-  await setHold(api.ctx, true);
   try {
-    const no = await triggerBatch(api);
+    // 确认该批确实被暂停开关挡在“计算中”（同一队列上可能有不遵守开关的消费者）
+    const { batchNo: no } = await triggerHeldBatch(api);
     const running = await waitBatch(api, no, 'RUNNING', 60_000);
     await loginUi(page);
     await openEdit(page, 'P004');
