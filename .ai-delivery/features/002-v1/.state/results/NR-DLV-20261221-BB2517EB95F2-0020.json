@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "stepId": "coding-plan",
+  "result": "done",
+  "summary": "按本轮两条计划审查意见修订编码计划：确认、取消预览、取消导入、重新查看影响 / 重试与上传后的估算事务改在读已提交级别下执行，锁顺序改为版本头 → 导入记录 → 预览行，消除估算失败后同时重试与取消时的空隙锁互等（新增对应并发集成测试，binlog 前提与后备做法写为 H-4）；AC14 的前后两次导出写明都按同一批次、门店 S010 筛选。",
+  "asks": [],
+  "outputs": [
+    ".ai-delivery/features/002-v1/plan.md"
+  ],
+  "narrowings": [
+    "规格 FR-015 / AC-102 要求关闭、刷新导入页时浏览器询问显示“离开将放弃本次导入，参数不会生效”；计划中关闭、刷新、地址栏跳转只出现浏览器自带的离开询问（浏览器固定文字），规定文字只在站内跳转时显示——主流浏览器不显示页面给的离开文字（plan.md K-1 实测），产品负责人已按此决定（DC-HT-DLV-20261221-BB2517EB95F2-0002），并决定不回退规格、以该决定为准（DC-HT-DLV-20261221-BB2517EB95F2-0003）。"
+  ],
+  "testChanges": [
+    "api/src/test/java/com/storeplanning/invplan/it/IntegrationTestBase.java",
+    "api/src/test/java/com/storeplanning/invplan/it/ParamIT.java",
+    "api/src/test/java/com/storeplanning/invplan/it/ImportIT.java",
+    "api/src/test/java/com/storeplanning/invplan/it/BatchIT.java",
+    "api/src/test/java/com/storeplanning/invplan/it/LogSecretsIT.java",
+    "web/src/__tests__/ParamEditDialog.test.tsx",
+    "e2e/support/app.ts",
+    "e2e/tests/params.spec.ts",
+    "e2e/tests/import.spec.ts",
+    "e2e/tests/calculation.spec.ts"
+  ]
+}
