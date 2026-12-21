@@ -1,0 +1,65 @@
+r2-plain-errors.csv {
+ "scrollWidth": 390,
+ "clientWidth": 390,
+ "overflowing": [],
+ "tables": [
+  {
+   "name": "错误清单",
+   "w": 347,
+   "parentOverflowX": "auto",
+   "parentW": 347
+  },
+  {
+   "name": null,
+   "w": 347,
+   "parentOverflowX": "visible",
+   "parentW": 347
+  },
+  {
+   "name": "最近导入",
+   "w": 347,
+   "parentOverflowX": "auto",
+   "parentW": 347
+  }
+ ]
+}
+screenshot evidence/R2-LF-008-390-plain-csv-viewport.png
+r2-ac4-errors.xlsx {
+ "scrollWidth": 513,
+ "clientWidth": 390,
+ "overflowing": [
+  "DIV. right=513 text=1 上传文件 › 2 整体校验 › 3 一次生效 导入未生效",
+  "DIV.steps right=513 text=1 上传文件 › 2 整体校验 › 3 一次生效",
+  "DIV.card right=513 text=导入未生效：11 行中有 9 行不合规，共 14 个错误（已",
+  "DIV.alert error right=500 text=导入未生效：11 行中有 9 行不合规，共 14 个错误（已",
+  "DIV.filecard right=500 text=XLSX r2-ac4-errors.xlsx 11 行数据",
+  "DIV. right=500 text=错误清单 下载错误清单",
+  "BUTTON.btn sm right=500 text=下载错误清单",
+  "DIV.table-wrap right=500 text=行号 门店编码 商品编码 出错的列 原因 3 S001 P0",
+  "TABLE.grid right=500 text=行号 门店编码 商品编码 出错的列 原因 3 S001 P0",
+  "THEAD. right=500 text=行号 门店编码 商品编码 出错的列 原因 ",
+  "TR. right=500 text=行号 门店编码 商品编码 出错的列 原因",
+  "TH. right=500 text=原因"
+ ],
+ "tables": [
+  {
+   "name": "错误清单",
+   "w": 475,
+   "parentOverflowX": "auto",
+   "parentW": 475
+  },
+  {
+   "name": null,
+   "w": 475,
+   "parentOverflowX": "visible",
+   "parentW": 475
+  },
+  {
+   "name": "最近导入",
+   "w": 475,
+   "parentOverflowX": "auto",
+   "parentW": 475
+  }
+ ]
+}
+screenshot evidence/R2-LF-008-390-xlsx-viewport.png

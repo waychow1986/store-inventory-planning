@@ -1,0 +1,37 @@
+gen size 11121681
+current S001-P006 [5,5,24] S001-P007 [10,10,0] S008-P009 [null,null,null]
+before AC5: version 51 configured 296 missing 4 history {"S001-P006":0,"S001-P007":0}
+AC5 xlsx result: ["导入成功，已一次生效。参数版本 v51 → v52。","导入成功后参数版本加一；已经开始的计算批次仍按它开始时的版本计算。 下载 .xlsx 模板 下载 .csv 模板 最近导入 时间 文件 结果 2026-12-21 11:31 测试计划员甲 r2-ac5-success.xlsx 成功 3 行 → v52 2026-12-21 11:30 测试计划员甲 r2-ac4-errors.xlsx 未生效 9 行有错 2026-12-21 11:30 测试计划员甲 r2-plain-errors.csv 未生效 2 行有错 2026-12-21 11:30 测试计划员甲 r2-ac4-errors.xlsx 未生效 9 行有错 2026-12-21 11:30 测试计划员甲 r2-ac4-errors.csv 未生效 4 行有错 2026-12-21 11:30 测试计划员甲 r2-ac4-errors.xlsx 未生效 9 行有错 2026-12-21 11:24 测试计划员甲 模板填写.xlsx 没有改动 1 行 2026-12-21 11:24 测试计划员甲 略超.csv 未生效 超过上限 2026-12-21 11:24 测试计划员甲 超行数.csv 未生效 超过上限 2026-12-21 11:24 测试计划员甲 损坏.xlsx 未生效 文件无法读取"] 
+stats: 参数导入 上传 Excel（.xlsx）或 CSV 文件批量设置参数。系统先整体校验：全部通过才一次生效；有任何一行出错，所有参数保持导入前不变。 返回计划参数 1 上传文件 › 2 整体校验 › 3 一次生效 导入成功，已一次生效。参数版本 v51 → v52。之后开始的计算批次使用 v52。 XLSX r2-ac5-success.xlsx 3 行数据 · 2026-12-21 11:31 上传 · 测试计划员甲 文件行数 3 新建参数 1 原来缺少参数 修改参数 1 与现值相同 1 不记历史 2 个门店商品的修改历史各新增一条，来源记为“导入：r2-ac5-success.xlsx 第 N 行”。 去计划参数查看 再导入一个文件 文件格式 第一行为表头，必须包含以下 5 列（列的顺序不限，多出来的列会被忽略）： 列名 要求 门店编码 系统中已有的门店，如 S001 商品编码 系统中已有的商品，如 P004 安全库存天数 0～60 的整数 补货周期 1～30 的整数 最小起订量 不小于 0 的整数 · 文件中出现的门店商品新增或覆盖参数，没出现的保持不变。 · 同一门店商品在文件中
+screenshot evidence/R2-AC5-01-success-xlsx.png
+after AC5 xlsx: version 52 configured 297 missing 3 changed ["S001-P006: [5,5,24] -> [6,5,24]","S008-P009: [null,null,null] -> [7,7,10]"]
+history S001-P006 top: {"changedAt":"2026-12-21T11:31:10+08:00","changedByName":"测试计划员甲","sourceType":"IMPORT","importFileName":"r2-ac5-success.xlsx","importRowNo":2,"versionNo":52,"before":{"safetyDays":5,"cycleDays":5,"moq":24},"after":{"safetyDays":6,"cycleDays":5,"moq":24}}
+history S008-P009: [{"changedAt":"2026-12-21T11:31:10+08:00","changedByName":"测试计划员甲","sourceType":"IMPORT","importFileName":"r2-ac5-success.xlsx","importRowNo":3,"versionNo":52,"before":null,"after":{"safetyDays":7,"cycleDays":7,"moq":10}}]
+history S001-P007 count 0 was 0
+params page S008-P009 row: S008 宁波鄞州店 P009 速冻水饺 1kg 7 7 10 测试计划员甲 2026-12-21 11:31:10 编辑 历史
+screenshot evidence/R2-AC5-02-history-import-create.png
+AC5 csv result: 参数导入 上传 Excel（.xlsx）或 CSV 文件批量设置参数。系统先整体校验：全部通过才一次生效；有任何一行出错，所有参数保持导入前不变。 返回计划参数 1 上传文件 › 2 整体校验 › 3 一次生效 导入成功，已一次生效。参数版本 v52 → v53。之后开始的计算批次使用 v53。 CSV r2-ac5-success.csv 1 行数据 · 2026-12-21 11:31 上传 · 测试计划员甲 文件行数 1 新建参数 0 原来缺少参数 修改参数 1 与现值相同 0 不记历史 1 个门店商品的修改历史各新增一条，来源记为“导入：r2-ac5-success.csv 第 N 行
+after AC5 csv: version 53 S001-P006 now [5,5,24]
+screenshot evidence/R2-AC5-03-success-csv.png
+AC5 nochange result: 参数导入 上传 Excel（.xlsx）或 CSV 文件批量设置参数。系统先整体校验：全部通过才一次生效；有任何一行出错，所有参数保持导入前不变。 返回计划参数 1 上传文件 › 2 整体校验 › 3 一次生效 没有改动：文件中的 1 行都与现值相同。参数版本仍为 v53，没有新增修改历史。 CSV r2-ac5-success.csv 1 行数据 · 2026-12-21 11:31 上传 · 测试计划员甲 再导入一个文件 文件格式 第一行为表头，必须包含以下 5 列（列的顺序不限，多出来的列会被忽略）： 列名 要求 门店编码 系统中已有的门店，如 S001 商品编码 系统中已有的商品，如 
+after nochange: version 53
+screenshot evidence/R2-AC5-04-nochange.png
+AC6 r2-ac6.xls: alerts= ["导入未生效：文件类型不支持。只能上传 .xlsx 或 .csv 文件（不支持 .xls、.txt 等）。所有参数保持导入前不变，没有产生新的参数版本，也没有新增修改历史。"]
+screenshot evidence/R2-AC6-r2-ac6_xls.png
+AC6 r2-ac6.txt: alerts= ["导入未生效：文件类型不支持。只能上传 .xlsx 或 .csv 文件（不支持 .xls、.txt 等）。所有参数保持导入前不变，没有产生新的参数版本，也没有新增修改历史。"]
+screenshot evidence/R2-AC6-r2-ac6_txt.png
+AC6 r2-ac6-empty.csv: alerts= ["导入未生效：文件中没有数据行。所有参数保持导入前不变，没有产生新的参数版本，也没有新增修改历史。"]
+screenshot evidence/R2-AC6-r2-ac6-empty_csv.png
+AC6 r2-ac6-headeronly.xlsx: alerts= ["导入未生效：文件中没有数据行。所有参数保持导入前不变，没有产生新的参数版本，也没有新增修改历史。"]
+screenshot evidence/R2-AC6-r2-ac6-headeronly_xlsx.png
+AC6 r2-ac6-missingcol.csv: alerts= ["导入未生效：缺少必需的列：补货周期、最小起订量。必需的列为：门店编码、商品编码、安全库存天数、补货周期、最小起订量。所有参数保持导入前不变，没有产生新的参数版本，也没有新增修改历史。"]
+screenshot evidence/R2-AC6-r2-ac6-missingcol_csv.png
+AC6 r2-ac6-corrupt.xlsx: alerts= ["导入未生效：文件无法读取，请确认是有效的 .xlsx 或 .csv 文件。所有参数保持导入前不变，没有产生新的参数版本，也没有新增修改历史。"]
+screenshot evidence/R2-AC6-r2-ac6-corrupt_xlsx.png
+AC6 r2-ac6-5001rows.csv: alerts= ["导入未生效：文件超过上限：数据行数不能超过 5,000 行。所有参数保持导入前不变，没有产生新的参数版本，也没有新增修改历史。"]
+screenshot evidence/R2-AC6-r2-ac6-5001rows_csv.png
+AC6 r2-ac6-11MB.csv: alerts= ["导入未生效：文件超过上限：文件大小不能超过 10 MB。所有参数保持导入前不变，没有产生新的参数版本，也没有新增修改历史。"]
+screenshot evidence/R2-AC6-r2-ac6-11MB_csv.png
+after AC6: version 53 was 53 changed params 0
+cleanup clear-parameter S008-P009 200 {"versionAfter":54}
+final: version 54 configured 296 missing 4

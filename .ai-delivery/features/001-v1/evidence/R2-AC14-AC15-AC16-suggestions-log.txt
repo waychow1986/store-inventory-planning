@@ -1,0 +1,46 @@
+batches buttons: []
+successful batches api count 36
+AC14 default selected 20261221-42 expected latest successful 20261221-42 | options 36 successful in api 36 | non-successful present in options: []
+screenshot evidence/R2-AC14-01-default-latest.png
+AC14 filter S003 + "P01": ui rows 9 [" S003 上海静安店 P010 矿泉水 550ml×24 "," S003 上海静安店 P011 橙汁 1L 382 27."," S003 上海静安店 P012 可乐 330ml×6 10"," S003 上海静安店 P013 薯片 原味 135g 32"," S003 上海静安店 P014 苏打饼干 400g 206"," S003 上海静安店 P015 巧克力 黑 100g 21"," S003 上海静安店 P016 抽纸 3层×10包 180"," S003 上海静安店 P018 洗洁精 1.5kg 113"," S003 上海静安店 P019 牙膏 120g 394 3"] expected ["P010","P011","P012","P013","P014","P015","P016","P018","P019"]
+screenshot evidence/R2-AC14-02-filter.png
+AC14 switched to 20261221-41 url https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/suggestions?batch=20261221-41 first row S001 上海徐汇店 P001 纯牛奶 250ml×12 29 8.80 11 5 48 141 112 — 待确认 记录
+AC12 B1 S007-P011 row on page: S007 苏州园区店 P011 橙汁 1L 388 35.71 10 7 12 608 220 — 待确认 记录
+screenshot evidence/R2-AC12-03-B1-S007-P011-suggestion.png
+suggestions paging page=10737420&size=200 -> 200 {"total":296,"page":10737420,"items":0}
+suggestions paging page=2147483647&size=200 -> 200 {"total":296,"page":2147483647,"items":0}
+suggestions paging page=0 -> 400 {"code":"INVALID_QUERY_PARAM","message":"参数 page：必须是不小于 1 的整数","param":"page"}
+suggestions paging size=201 -> 400 {"code":"INVALID_QUERY_PARAM","message":"参数 size：必须是 1～200 的整数","param":"size"}
+AC15 target S006-P001 moq 12 suggestedQty 33
+AC15 adjust "" -> dialogOpen=true text=调整数量 × 门店商品 S006 南京新街口店 / P001 纯牛奶 250ml×12 建议补货量 33 最小起订量 12（参数版本 v56） 调整后数量 * 整数；为 0（本次不补货）或不小于最小起订量 12 请输入调整后数量，未保存 调整后状态为“已调整”，确认前可以再次调整；每次调整都会留下记录。 取消 保存
+AC15 adjust "1.5" -> dialogOpen=true text=调整数量 × 门店商品 S006 南京新街口店 / P001 纯牛奶 250ml×12 建议补货量 33 最小起订量 12（参数版本 v56） 调整后数量 * 整数；为 0（本次不补货）或不小于最小起订量 12 调整后数量必须是整数，未保存 调整后状态为“已调整”，确认前可以再次调整；每次调整都会留下记录。 取消 保存
+screenshot evidence/R2-AC15-adjust-2.png
+AC15 adjust "-1" -> dialogOpen=true text=调整数量 × 门店商品 S006 南京新街口店 / P001 纯牛奶 250ml×12 建议补货量 33 最小起订量 12（参数版本 v56） 调整后数量 * 整数；为 0（本次不补货）或不小于最小起订量 12 调整后数量不能为负数，未保存 调整后状态为“已调整”，确认前可以再次调整；每次调整都会留下记录。 取消 保存
+AC15 adjust "11" -> dialogOpen=true text=调整数量 × 门店商品 S006 南京新街口店 / P001 纯牛奶 250ml×12 建议补货量 33 最小起订量 12（参数版本 v56） 调整后数量 * 整数；为 0（本次不补货）或不小于最小起订量 12 调整后数量需为 0 或不小于最小起订量 12，未保存 调整后状态为“已调整”，确认前可以再次调整；每次调整都会留下记录。 取消 保存
+screenshot evidence/R2-AC15-adjust-4.png
+AC15 adjust "abc" -> dialogOpen=true text=调整数量 × 门店商品 S006 南京新街口店 / P001 纯牛奶 250ml×12 建议补货量 33 最小起订量 12（参数版本 v56） 调整后数量 * 整数；为 0（本次不补货）或不小于最小起订量 12 调整后数量必须是整数，未保存 调整后状态为“已调整”，确认前可以再次调整；每次调整都会留下记录。 取消 保存
+AC15 adjust "1e400" -> dialogOpen=true text=调整数量 × 门店商品 S006 南京新街口店 / P001 纯牛奶 250ml×12 建议补货量 33 最小起订量 12（参数版本 v56） 调整后数量 * 整数；为 0（本次不补货）或不小于最小起订量 12 调整后数量必须是整数，未保存 调整后状态为“已调整”，确认前可以再次调整；每次调整都会留下记录。 取消 保存
+screenshot evidence/R2-AC15-adjust-6.png
+AC15 adjust "12.0000000000000001" -> dialogOpen=true text=调整数量 × 门店商品 S006 南京新街口店 / P001 纯牛奶 250ml×12 建议补货量 33 最小起订量 12（参数版本 v56） 调整后数量 * 整数；为 0（本次不补货）或不小于最小起订量 12 调整后数量必须是整数，未保存 调整后状态为“已调整”，确认前可以再次调整；每次调整都会留下记录。 取消 保存
+screenshot evidence/R2-AC15-adjust-7.png
+AC15 adjust "1e2" -> dialogOpen=true text=调整数量 × 门店商品 S006 南京新街口店 / P001 纯牛奶 250ml×12 建议补货量 33 最小起订量 12（参数版本 v56） 调整后数量 * 整数；为 0（本次不补货）或不小于最小起订量 12 调整后数量必须是整数，未保存 调整后状态为“已调整”，确认前可以再次调整；每次调整都会留下记录。 取消 保存
+AC15 adjust "33" -> dialogOpen=false text=CLOSED 当前参数版本 v59 / 数量没有变化，未保存
+after invalid: status PENDING adjustedQty null adjustments 200 {"adjustments":[],"confirmedByName":null,"confirmedAt":null}
+AC15 API adjust {"quantity":1e400} -> 400 {"code":"VALIDATION_FAILED","message":"调整后数量超出允许的范围","fieldErrors":[{"field":"quantity","code":"NOT_INTEGER","message":"调整后数量超出允许的范围"}]}
+AC15 API adjust {"quantity":12.0000000000000001} -> 400 {"code":"VALIDATION_FAILED","message":"调整后数量必须是整数","fieldErrors":[{"field":"quantity","code":"NOT_INTEGER","message":"调整后数量必须是整数"}]}
+AC15 API adjust {"quantity":true} -> 400 {"code":"VALIDATION_FAILED","message":"调整后数量必须是整数","fieldErrors":[{"field":"quantity","code":"NOT_INTEGER","message":"调整后数量必须是整数"}]}
+AC15 API adjust {"quantity":"12"} -> 400 {"code":"VALIDATION_FAILED","message":"调整后数量必须是整数","fieldErrors":[{"field":"quantity","code":"NOT_INTEGER","message":"调整后数量必须是整数"}]}
+AC15 API adjust {"quantity":null} -> 400 {"code":"VALIDATION_FAILED","message":"请输入调整后数量","fieldErrors":[{"field":"quantity","code":"REQUIRED","message":"请输入调整后数量"}]}
+AC15 API adjust {"quantity":-1} -> 400 {"code":"VALIDATION_FAILED","message":"调整后数量不能为负数","fieldErrors":[{"field":"quantity","code":"NEGATIVE","message":"调整后数量不能为负数"}]}
+AC15 adjusted row:  S006 南京新街口店 P001 纯牛奶 250ml×12 143 16.00 8 3 12 176 33 12 已调整 确认 调整 记录
+screenshot evidence/R2-AC15-adjusted.png
+AC15 confirmed row:  S006 南京新街口店 P001 纯牛奶 250ml×12 143 16.00 8 3 12 176 33 12 已确认 记录 | adjust btn 0 confirm btn 0
+screenshot evidence/R2-AC15-confirmed.png
+API adjust after confirm -> 409 {"code":"SUGGESTION_CONFIRMED","message":"这条建议已确认，不能再调整"}
+final {"status":"CONFIRMED","adjustedQty":12,"suggestedQty":33,"confirmedQty":12,"confirmedByName":"测试计划员甲"}
+AC16 export response {"exportId":"bc7e35fd-2b81-42c8-a49e-59fc090a0640","fileName":"补货建议_20261221-42_S006.xlsx","rowCount":30,"batchNo":"20261221-42","paramVersionNo":56,"filtersText":"门店 S006 南京新街口店","createdAt":"2026-12-21T11:35:53+08:00","expiresAt":"2026-12-21T12:35:53+08:00","downloadPath":"/exports/bc7e35fd-2b81-42c8-a49e-59fc090a0640"}
+export dialog: 导出补货建议 × 导出文件已生成，共 30 条，与当前页面的批次和筛选条件一致。 批次 20261221-42（参数 v56） 筛选条件 门店 S006 南京新街口店 文件 补货建议_20261221-42_S006.xlsx 链接有效期 1 小时，至 2026-12-21 12:35 失效 下载文件 复制链接 打开链接需要先登录本系统。文件中的列：门店编码、门店名称、商品编码、商品名称、当前库存、建议库存、建议补货量、调整后数量、状态；另加计算依据：日均预测需求、安全库存天数、补货周期、最小起订量；表头上方注明批次号、参数版本、筛选条件、导出人与导出时间。 关闭
+expiresAt - createdAt (min) = 60 | createdAt vs client click (s) = 0
+screenshot evidence/R2-AC16-01-export-dialog.png
+meta 200 {"exportId":"bc7e35fd-2b81-42c8-a49e-59fc090a0640","fileName":"补货建议_20261221-42_S006.xlsx","rowCount":30,"createdAt":"2026-12-21T11:35:53+08:00","expiresAt":"2026-12-21T12:35:53+08:00","expired":false}
+downloaded 补货建议_20261221-42_S006.xlsx

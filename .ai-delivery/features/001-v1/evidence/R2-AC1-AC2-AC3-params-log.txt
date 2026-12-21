@@ -1,0 +1,55 @@
+summary before 49 296 4
+original {"storeCode":"S007","storeName":"苏州园区店","productCode":"P011","productName":"橙汁 1L","missing":false,"safetyDays":10,"cycleDays":7,"moq":12,"lastVersionNo":1,"updatedByName":null,"updatedAt":null}
+history count before 0
+AC1 search S007+P011 rows: 1 ["S007 苏州园区店 P011 橙汁 1L 10 7 12 — — 编辑 历史"]
+screenshot evidence/R2-AC1-01-search.png
+AC1 missing filter rows: 4 ["S003 上海静安店 P017 洗衣液 2kg 缺少参数，不参与计算 — — 设置参数","S005 杭州滨江店 P022 卫生巾 日用 10片 缺少参数，不参与计算 — — 设置参数","S008 宁波鄞州店 P009 速冻水饺 1kg 缺少参数，不参与计算 — — 设置参数","S010 合肥蜀山店 P030 坚果礼盒 750g 缺少参数，不参与计算 — — 设置参数"]
+screenshot evidence/R2-AC1-02-missing-filter.png
+AC2 UI group 1 ["61","0","-1"] dialogOpen=true aria-invalid=["true","true","true"] text=编辑参数 × 门店 S007 苏州园区店 商品 P011 橙汁 1L 保存不成功，请修改标红的字段。参数保持原值。 安全库存天数 * 0～60 的整数 安全库存天数需在 0～60 之间（允许 0～60 的整数） 补货周期（天） * 1～30 的整数 补货周期需在 1～30 之间（允许 1～30 的整数） 最小起订量 * 不小于 0 的整数 最小起订量不能为负数（允许不小于 0 的整数） 取消 保存
+screenshot evidence/R2-AC2-UI-1.png
+AC2 UI group 2 ["-1","31","1.5"] dialogOpen=true aria-invalid=["true","true","true"] text=编辑参数 × 门店 S007 苏州园区店 商品 P011 橙汁 1L 保存不成功，请修改标红的字段。参数保持原值。 安全库存天数 * 0～60 的整数 安全库存天数需在 0～60 之间（允许 0～60 的整数） 补货周期（天） * 1～30 的整数 补货周期需在 1～30 之间（允许 1～30 的整数） 最小起订量 * 不小于 0 的整数 最小起订量必须是整数（允许不小于 0 的整数） 取消 保存
+screenshot evidence/R2-AC2-UI-2.png
+AC2 UI group 3 ["","",""] dialogOpen=true aria-invalid=["true","true","true"] text=编辑参数 × 门店 S007 苏州园区店 商品 P011 橙汁 1L 保存不成功，请修改标红的字段。参数保持原值。 安全库存天数 * 0～60 的整数 安全库存天数不能为空 补货周期（天） * 1～30 的整数 补货周期不能为空 最小起订量 * 不小于 0 的整数 最小起订量不能为空 取消 保存
+screenshot evidence/R2-AC2-UI-3.png
+AC2 UI group 4 ["7.5","abc","1e2"] dialogOpen=true aria-invalid=["true","true","true"] text=编辑参数 × 门店 S007 苏州园区店 商品 P011 橙汁 1L 保存不成功，请修改标红的字段。参数保持原值。 安全库存天数 * 0～60 的整数 安全库存天数必须是整数（允许 0～60 的整数） 补货周期（天） * 1～30 的整数 补货周期必须是整数（允许 1～30 的整数） 最小起订量 * 不小于 0 的整数 最小起订量必须是整数（允许不小于 0 的整数） 取消 保存
+screenshot evidence/R2-AC2-UI-4.png
+AC2 UI group 5 ["1e400","7.0000000000000001","1e999"] dialogOpen=true aria-invalid=["true","true","true"] text=编辑参数 × 门店 S007 苏州园区店 商品 P011 橙汁 1L 保存不成功，请修改标红的字段。参数保持原值。 安全库存天数 * 0～60 的整数 安全库存天数必须是整数（允许 0～60 的整数） 补货周期（天） * 1～30 的整数 补货周期必须是整数（允许 1～30 的整数） 最小起订量 * 不小于 0 的整数 最小起订量必须是整数（允许不小于 0 的整数） 取消 保存
+screenshot evidence/R2-AC2-UI-5.png
+AC2 UI group 6 ["10.0000000000000001"," ","-0.5"] dialogOpen=true aria-invalid=["true","true","true"] text=编辑参数 × 门店 S007 苏州园区店 商品 P011 橙汁 1L 保存不成功，请修改标红的字段。参数保持原值。 安全库存天数 * 0～60 的整数 安全库存天数必须是整数（允许 0～60 的整数） 补货周期（天） * 1～30 的整数 补货周期不能为空 最小起订量 * 不小于 0 的整数 最小起订量必须是整数（允许不小于 0 的整数） 取消 保存
+screenshot evidence/R2-AC2-UI-6.png
+AC2 API {"safetyDays":1e400,"cycleDays":7,"moq":10} -> 400 {"code":"VALIDATION_FAILED","message":"保存不成功，请修改标红的字段。参数保持原值。","fieldErrors":[{"field":"safetyDays","code":"OUT_OF_RANGE","message":"安全库存天数需在 0～60 之间（允许 0～60 的整数）"}]}
+AC2 API {"safetyDays":10,"cycleDays":7.0000000000000001,"moq":10} -> 400 {"code":"VALIDATION_FAILED","message":"保存不成功，请修改标红的字段。参数保持原值。","fieldErrors":[{"field":"cycleDays","code":"NOT_INTEGER","message":"补货周期必须是整数（允许 1～30 的整数）"}]}
+AC2 API {"safetyDays":10,"cycleDays":7,"moq":-1e400} -> 400 {"code":"VALIDATION_FAILED","message":"保存不成功，请修改标红的字段。参数保持原值。","fieldErrors":[{"field":"moq","code":"OUT_OF_RANGE","message":"最小起订量不能为负数（允许不小于 0 的整数）"}]}
+AC2 API {"safetyDays":10,"cycleDays":7,"moq":1e400} -> 400 {"code":"VALIDATION_FAILED","message":"保存不成功，请修改标红的字段。参数保持原值。","fieldErrors":[{"field":"moq","code":"OUT_OF_RANGE","message":"最小起订量超出允许的范围（允许不小于 0 的整数）"}]}
+AC2 API {"safetyDays":10.0000000000000001,"cycleDays":7,"moq":10} -> 400 {"code":"VALIDATION_FAILED","message":"保存不成功，请修改标红的字段。参数保持原值。","fieldErrors":[{"field":"safetyDays","code":"NOT_INTEGER","message":"安全库存天数必须是整数（允许 0～60 的整数）"}]}
+AC2 API {"safetyDays":true,"cycleDays":false,"moq":10} -> 400 {"code":"VALIDATION_FAILED","message":"保存不成功，请修改标红的字段。参数保持原值。","fieldErrors":[{"field":"safetyDays","code":"NOT_INTEGER","message":"安全库存天数必须是整数（允许 0～60 的整数）"},{"field":"cycleDays","code":"NOT_INTEGER","message":"补货周期必须是整数（允许 1～30 的整数）"}]}
+AC2 API {"safetyDays":"7","cycleDays":7,"moq":10} -> 400 {"code":"VALIDATION_FAILED","message":"保存不成功，请修改标红的字段。参数保持原值。","fieldErrors":[{"field":"safetyDays","code":"NOT_INTEGER","message":"安全库存天数必须是整数（允许 0～60 的整数）"}]}
+AC2 API {"safetyDays":null,"cycleDays":7} -> 400 {"code":"VALIDATION_FAILED","message":"保存不成功，请修改标红的字段。参数保持原值。","fieldErrors":[{"field":"safetyDays","code":"REQUIRED","message":"安全库存天数不能为空"},{"field":"moq","code":"REQUIRED","message":"最小起订量不能为空"}]}
+AC2 API {"safetyDays":61,"cycleDays":0,"moq":-1} -> 400 {"code":"VALIDATION_FAILED","message":"保存不成功，请修改标红的字段。参数保持原值。","fieldErrors":[{"field":"safetyDays","code":"OUT_OF_RANGE","message":"安全库存天数需在 0～60 之间（允许 0～60 的整数）"},{"field":"cycleDays","code":"OUT_OF_RANGE","message":"补货周期需在 1～30 之间（允许 1～30 的整数）"},{"field":"moq","code":"OUT_OF_RANGE","message":"最小起订量不能为负数（允许不小于 0 的整数）"}]}
+AC2 API {"safetyDays":60,"cycleDays":31,"moq":2147483648} -> 400 {"code":"VALIDATION_FAILED","message":"保存不成功，请修改标红的字段。参数保持原值。","fieldErrors":[{"field":"cycleDays","code":"OUT_OF_RANGE","message":"补货周期需在 1～30 之间（允许 1～30 的整数）"},{"field":"moq","code":"OUT_OF_RANGE","message":"最小起订量超出允许的范围（允许不小于 0 的整数）"}]}
+AC2 API {"safetyDays":1E1,"cycleDays":7,"moq":10.5} -> 400 {"code":"VALIDATION_FAILED","message":"保存不成功，请修改标红的字段。参数保持原值。","fieldErrors":[{"field":"moq","code":"NOT_INTEGER","message":"最小起订量必须是整数（允许不小于 0 的整数）"}]}
+AC2 API {"safetyDays":[1],"cycleDays":{},"moq":10} -> 400 {"code":"VALIDATION_FAILED","message":"保存不成功，请修改标红的字段。参数保持原值。","fieldErrors":[{"field":"safetyDays","code":"NOT_INTEGER","message":"安全库存天数必须是整数（允许 0～60 的整数）"},{"field":"cycleDays","code":"NOT_INTEGER","message":"补货周期必须是整数（允许 1～30 的整数）"}]}
+after invalid: version 49 value 10 7 12 history 0
+b save 60/30/0 status: ["当前参数版本 v50","已保存。参数版本 v49 → v50，之后开始的计算批次使用新值。"]
+row after b save: S007 苏州园区店 P011 橙汁 1L 60 30 0 测试计划员乙 2026-12-21 11:28:30 编辑 历史
+screenshot evidence/R2-AC1-03-saved-by-b.png
+row after reload: S007 苏州园区店 P011 橙汁 1L 60 30 0 测试计划员乙 2026-12-21 11:28:30 编辑 历史
+no-change: dialog text/status: ["没有改动，未保存。参数版本不变。"]
+screenshot evidence/R2-AC1-04-no-change.png
+version after b save + no-change 50
+a restore status: ["当前参数版本 v51","已保存。参数版本 v50 → v51，之后开始的计算批次使用新值。"]
+history drawer: 修改历史 × 门店 S007 苏州园区店 商品 P011 橙汁 1L 按时间倒序，共 2 条。改前值为空表示新建参数。 修改时间 修改人 来源 参数版本 安全库存天数 补货周期 最小起订量 2026-12-21 11:28:39 测试计划员甲 单条保存 v51 60 → 10 30 → 7 0 → 12 2026-12-21 11:28:30 测试计划员乙 单条保存 v50 10 → 60 7 → 30 12 → 0
+screenshot evidence/R2-AC3-01-history-drawer.png
+history after (count 2 ) top2: [{"changedAt":"2026-12-21T11:28:39+08:00","changedByName":"测试计划员甲","sourceType":"SINGLE","importFileName":null,"importRowNo":null,"versionNo":51,"before":{"safetyDays":60,"cycleDays":30,"moq":0},"after":{"safetyDays":10,"cycleDays":7,"moq":12}},{"changedAt":"2026-12-21T11:28:30+08:00","changedByName":"测试计划员乙","sourceType":"SINGLE","importFileName":null,"importRowNo":null,"versionNo":50,"before":{"safetyDays":10,"cycleDays":7,"moq":12},"after":{"safetyDays":60,"cycleDays":30,"moq":0}}]
+version final 51
+params paging page=10737420&size=200 -> 200 {"total":300,"page":10737420,"size":200,"items":0}
+params paging page=2147483647&size=200 -> 200 {"total":300,"page":2147483647,"size":200,"items":0}
+params paging page=2147483648&size=200 -> 400 {"code":"INVALID_QUERY_PARAM","message":"参数 page：必须是不小于 1 的整数","param":"page"}
+params paging page=0 -> 400 {"code":"INVALID_QUERY_PARAM","message":"参数 page：必须是不小于 1 的整数","param":"page"}
+params paging page=abc -> 400 {"code":"INVALID_QUERY_PARAM","message":"参数 page：必须是不小于 1 的整数","param":"page"}
+params paging size=201 -> 400 {"code":"INVALID_QUERY_PARAM","message":"参数 size：必须是 1～200 的整数","param":"size"}
+params paging page=2&page=3 -> 400 {"code":"INVALID_QUERY_PARAM","message":"参数 page：只能出现一次","param":"page"}
+params paging page=2&size=200 -> 200 {"total":300,"page":2,"size":200,"items":100}
+390 params scrollWidth 390
+screenshot evidence/R2-params-390.png
+screenshot evidence/R2-LF-005-edit-error-390.png

@@ -1,0 +1,35 @@
+unauth /params -> /login?returnTo=%2Fparams
+unauth /imports -> /login?returnTo=%2Fimports
+unauth /batches -> /login?returnTo=%2Fbatches
+unauth /suggestions -> /login?returnTo=%2Fsuggestions
+unauth /exports/00000000-0000-0000-0000-000000000000 -> /login?returnTo=%2Fexports%2F00000000-0000-0000-0000-000000000000
+unauth /api/auth/me 401 {"code":"UNAUTHENTICATED","message":"请先登录"}
+screenshot evidence/R2-AC19-01-unauth-login-1440.png
+empty creds alert: 请输入账号和密码
+wrong pw alert: 账号或密码错误，请重新输入
+no such user alert: 请输入账号和密码
+screenshot evidence/R2-AC19-02-wrong-credentials.png
+returnTo[backslash]=%2F%5Cevil.example -> final https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/params sameOrigin=true; navs=["https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/login?returnTo=%2F%5Cevil.example","https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/login?returnTo=%2F%5Cevil.example","https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/params"]
+screenshot evidence/R2-AC19-03-returnTo-backslash.png
+returnTo[tab]=%2F%09%2Fevil.example -> final https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/params sameOrigin=true; navs=["https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/login?returnTo=%2F%09%2Fevil.example","https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/login?returnTo=%2F%09%2Fevil.example","https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/params"]
+screenshot evidence/R2-AC19-03-returnTo-tab.png
+returnTo[newline]=%2F%0A%2Fevil.example -> final https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/params sameOrigin=true; navs=["https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/login?returnTo=%2F%0A%2Fevil.example","https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/login?returnTo=%2F%0A%2Fevil.example","https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/params"]
+returnTo[double-slash]=%2F%2Fevil.example -> final https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/params sameOrigin=true; navs=["https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/login?returnTo=%2F%2Fevil.example","https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/login?returnTo=%2F%2Fevil.example","https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/params"]
+returnTo[double-backslash]=%5C%5Cevil.example -> final https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/params sameOrigin=true; navs=["https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/login?returnTo=%5C%5Cevil.example","https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/login?returnTo=%5C%5Cevil.example","https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/params"]
+returnTo[absolute]=https%3A%2F%2Fevil.example%2F -> final https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/params sameOrigin=true; navs=["https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/login?returnTo=https%3A%2F%2Fevil.example%2F","https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/login?returnTo=https%3A%2F%2Fevil.example%2F","https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/params"]
+returnTo[javascript]=javascript%3Aalert(1) -> final https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/params sameOrigin=true; navs=["https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/login?returnTo=javascript%3Aalert(1)","https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/login?returnTo=javascript%3Aalert(1)","https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/params"]
+returnTo[slash-backslash-path]=%2F%5C%2Fevil.example%2Fx -> final https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/params sameOrigin=true; navs=["https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/login?returnTo=%2F%5C%2Fevil.example%2Fx","https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/login?returnTo=%2F%5C%2Fevil.example%2Fx","https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/params"]
+returnTo[normal]=%2Fsuggestions -> final https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/suggestions sameOrigin=true; navs=["https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/login?returnTo=%2Fsuggestions","https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/login?returnTo=%2Fsuggestions","https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/suggestions"]
+screenshot evidence/R2-AC19-03-returnTo-normal.png
+returnTo[normal-query]=%2Fbatches%3Fpage%3D1 -> final https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/batches?page=1 sameOrigin=true; navs=["https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/login?returnTo=%2Fbatches%3Fpage%3D1","https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/login?returnTo=%2Fbatches%3Fpage%3D1","https://cand-8ba81ca6eaf3.eastus2.cloudapp.azure.com/batches?page=1"]
+session/expire IDLE 200 hasSessionCookie true
+after idle expire url /login?reason=expired&returnTo=%2Fparams alert: 登录已过期，请重新登录。登录后回到你刚才打开的页面。
+screenshot evidence/R2-AC19-04-expired-login.png
+after relogin url /params
+after logout url /login
+after logout open /suggestions -> /login?returnTo=%2Fsuggestions
+390 login scrollWidth 390
+screenshot evidence/R2-LF-001-login-390.png
+no such user (with password) alert: 账号或密码错误，请重新输入
+password field after fail: ""
+screenshot evidence/R2-AC19-02b-no-such-user.png

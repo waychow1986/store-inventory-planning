@@ -1,0 +1,38 @@
+AC12 snapshot version 54 saved evidence/R2-AC12-param-snapshot-v54.json
+hold on 200
+B1 created 20261221-41 dialog: 手动触发计算 × 参数版本 v54（开始计算时锁定；如果确认前有人保存了新参数，以开始时的最新版本为准） 参与计算 296 个门店商品 缺少参数 4 个门店商品，不参与计算 · 去设置 计算在后台进行，不需要停留在本页面等待。 取消 开始计算
+B1 running {"batchNo":"20261221-41","triggerType":"MANUAL","triggeredByName":"测试计划员甲","status":"RUNNING","startedAt":"2026-12-21T11:33:28+08:00","completedAt":null,"paramVersionNo":54,"missingParamCount":4,"suggestionCount":null,"failureReason":null,"skippedNote":null}
+screenshot evidence/R2-AC12-01-running.png
+single save during run 200 54 -> 55
+import during run page: 导入 上传 Excel（.xlsx）或 CSV 文件批量设置参数。系统先整体校验：全部通过才一次生效；有任何一行出错，所有参数保持导入前不变。
+screenshot evidence/R2-AC12-02-import-during-run.png
+import record {"id":56,"importedAt":"2026-12-21T11:33:29+08:00","importedByName":"测试计划员甲","fileName":"r2-ac12-during.csv","status":"APPLIED","versionAfter":56,"errorRowCount":0,"rejectCode":null,"dataRowCount":2}
+B1 still RUNNING version 54 current version now 56
+hold off 200
+B1 done {"batchNo":"20261221-41","triggerType":"MANUAL","triggeredByName":"测试计划员甲","status":"SUCCEEDED","startedAt":"2026-12-21T11:33:28+08:00","completedAt":"2026-12-21T11:33:30+08:00","paramVersionNo":54,"missingParamCount":4,"suggestionCount":296,"failureReason":null,"skippedNote":null}
+B1 compare vs v54 snapshot: expected 296 suggestions, got 296, mismatches 0 []
+B1 S007-P011: params 10/7/12 stock 388; expected(v54) sum 250 stock 608 qty 220; page/api suggestedStock 608 qty 220
+B1 S001-P006: params 5/5/24 stock 12; expected(v54) sum 84 stock 168 qty 156; page/api suggestedStock 168 qty 156
+B1 S002-P002: params 6/10/12 stock 546; expected(v54) sum 425 stock 680 qty 134; page/api suggestedStock 680 qty 134
+B2 created 20261221-42 dialog: 手动触发计算 × 参数版本 v56（开始计算时锁定；如果确认前有人保存了新参数，以开始时的最新版本为准） 参与计算 296 个门店商品 缺少参数 4 个门店商品，不参与计算 · 去设置 计算在后台进行，不需要停留在本页面等待。 取消 开始计算
+B2 done {"batchNo":"20261221-42","triggerType":"MANUAL","triggeredByName":"测试计划员甲","status":"SUCCEEDED","startedAt":"2026-12-21T11:33:32+08:00","completedAt":"2026-12-21T11:33:32+08:00","paramVersionNo":56,"missingParamCount":4,"suggestionCount":296,"failureReason":null,"skippedNote":null}
+B2 compare vs v56 snapshot: mismatches 0; S007-P011 20,10,50, S001-P006 9,8,30, S002-P002 13,12,7
+AC9 header: 批次号 | 触发方式 | 状态 | 开始计算时间 | 完成时间 | 参数版本 | 缺少参数 | 建议条数 | 操作 | 
+ row 0: 20261221-42 手动 · 测试计划员甲 成功 2026-12-21 11:33:32 2026-12-21 11:33:32 v56 4 296 查看建议
+   expected parts ["20261221-42","手动","成功","2026-12-21 11:33:32","2026-12-21 11:33:32","v56","4","测试计划员甲"] missing []
+ row 1: 20261221-41 手动 · 测试计划员甲 成功 2026-12-21 11:33:28 2026-12-21 11:33:30 v54 4 296 查看建议
+   expected parts ["20261221-41","手动","成功","2026-12-21 11:33:28","2026-12-21 11:33:30","v54","4","测试计划员甲"] missing []
+ row 2: 20261221-40 手动 · 测试计划员甲 成功 2026-12-21 11:24:54 2026-12-21 11:24:55 v49 4 296 查看建议
+   expected parts ["20261221-40","手动","成功","2026-12-21 11:24:54","2026-12-21 11:24:55","v49","4","测试计划员甲"] missing []
+AC9 page1 rows 20, api items 20, total 42; rows matching all columns 20, bad 0
+screenshot evidence/R2-AC9-01-batches-1440.png
+batches paging page=10737420&size=200 -> 200 {"total":42,"page":10737420,"items":0}
+batches paging page=2147483647&size=200 -> 200 {"total":42,"page":2147483647,"items":0}
+batches paging page=2147483648 -> 400 {"code":"INVALID_QUERY_PARAM","message":"参数 page：必须是不小于 1 的整数","param":"page"}
+batches paging page=0 -> 400 {"code":"INVALID_QUERY_PARAM","message":"参数 page：必须是不小于 1 的整数","param":"page"}
+batches paging size=0 -> 400 {"code":"INVALID_QUERY_PARAM","message":"参数 size：必须是 1～200 的整数","param":"size"}
+batches paging page=1&foo=1 -> 400 {"code":"INVALID_QUERY_PARAM","message":"参数 foo：不支持的参数","param":"foo"}
+390 batches scrollWidth 390
+screenshot evidence/R2-AC9-03-batches-390.png
+restore ["200 v57","200 v58","200 v59"]
+B1 batchNo 20261221-41 B2 batchNo 20261221-42

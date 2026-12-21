@@ -1,0 +1,28 @@
+AC9 pager controls ["2","3"] footer: 共 42 条，每页 20 条
+screenshot evidence/R2-AC9-02-batches-bottom.png
+AC9 page2 ui rows 20 first 20261221-21 定时 成功 2026-12-21 10:34:46 2026-12-21 10:34:46 v21 3 297 查看建议 | api page2 first 20261221-21 last 20261221-01 ui last 20261221-01 定时 成功 2026-12-21 10:18:39 2026-12-21 10:18:40 v1
+screenshot evidence/R2-AC9-02-batches-page2.png
+compare (file vs API S006, batch 20261221-42):
+top: ('批次号', '20261221-42', None, None, None, None, None, None, None, None, None, None, None)
+top: ('参数版本', 'v56', None, None, None, None, None, None, None, None, None, None, None)
+top: ('筛选条件', '门店 S006 南京新街口店', None, None, None, None, None, None, None, None, None, None, None)
+top: ('导出人', '测试计划员甲', None, None, None, None, None, None, None, None, None, None, None)
+top: ('导出时间', '2026-12-21 11:35:53', None, None, None, None, None, None, None, None, None, None, None)
+top: (None, None, None, None, None, None, None, None, None, None, None, None, None)
+top: ('门店编码', '门店名称', '商品编码', '商品名称', '当前库存', '建议库存', '建议补货量', '调整后数量', '状态', '日均预测需求', '安全库存天数', '补货周期', '最小起订量')
+header: ('门店编码', '门店名称', '商品编码', '商品名称', '当前库存', '建议库存', '建议补货量', '调整后数量', '状态', '日均预测需求', '安全库存天数', '补货周期', '最小起订量')
+file rows 30 api rows 30
+mismatched rows 0
+
+UI S006 rows 30 first  S006 南京新街口店 P001 纯牛奶 250ml×12 143 16.00 8 3 12 176 33 12 已确认 记录
+unauth link -> /login?returnTo=%2Fexports%2Fbc7e35fd-2b81-42c8-a49e-59fc090a0640
+screenshot evidence/R2-AC16-02-unauth-link-login.png
+unauth file -> 401
+after login downloaded 补货建议_20261221-42_S006.xlsx same bytes as first download: true
+test-support expire 200
+meta after expire {"exportId":"bc7e35fd-2b81-42c8-a49e-59fc090a0640","fileName":"补货建议_20261221-42_S006.xlsx","rowCount":30,"createdAt":"2026-12-21T11:35:53+08:00","expiresAt":"2026-12-21T11:36:41+08:00","expired":true}
+file after expire -> 410 {"code":"EXPORT_EXPIRED","message":"下载链接已失效","expiresAt":"2026-12-21T11:36:41+08:00"}
+expired page heading count 1 text ⌛ 下载链接已失效 下载链接在生成后 1 小时内有效，这个链接已于 2026-12-21 11:36:41 失效。 请回到补货建议页重新导出。 去补货建议页 download happened false
+screenshot evidence/R2-AC16-03-expired.png
+390 suggestions scrollWidth 390
+screenshot evidence/R2-AC14-03-suggestions-390.png
