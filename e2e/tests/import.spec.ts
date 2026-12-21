@@ -142,3 +142,28 @@ test('AC-106：两种模板可下载，填好合规数据后能通过校验', as
     await api.dispose();
   }
 });
+
+test('LF-008 手机宽 390：错误清单含很长、不可断行的原值时，页面不横向溢出，错误表自己横向滚动', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const api = await Api.login();
+  try {
+    const v0 = await currentVersion(api);
+    await loginUi(page, PLANNER_A, '/imports');
+    const long = '7.0000000000000001';
+    const file = await xlsx([HEADER, ['S001', 'P001', long, long, long], ['S001', 'P002', '1e400', '1e400', '1e400']]);
+    await choose(page, '长原值_e2e.xlsx', file);
+    const errors = page.getByRole('table', { name: '错误清单' });
+    await expect(errors).toContainText(`当前为 ${long}`);
+    const m = await page.evaluate(() => {
+      const wrap = document.querySelector('table[aria-label="错误清单"]')!.parentElement!;
+      return { doc: document.documentElement.scrollWidth, vw: document.documentElement.clientWidth, wrapW: wrap.clientWidth, wrapScroll: wrap.scrollWidth };
+    });
+    expect(m.doc, '整页不应出现横向滚动').toBeLessThanOrEqual(m.vw);
+    expect(m.wrapW).toBeLessThanOrEqual(m.vw);
+    const btn = await page.getByRole('button', { name: '下载错误清单' }).boundingBox();
+    expect(btn!.x + btn!.width).toBeLessThanOrEqual(m.vw);
+    expect(await currentVersion(api)).toBe(v0);
+  } finally {
+    await api.dispose();
+  }
+});
