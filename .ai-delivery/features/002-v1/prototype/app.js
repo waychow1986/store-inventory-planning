@@ -1,9 +1,9 @@
-/* 公共：顶栏、原型导览、待定标记、与计算先后关系的提示 */
+/* 公共：顶栏、原型导览、与计算先后关系的提示 */
 function qs(name) { var m = new RegExp('[?&]' + name + '=([^&#]*)').exec(location.search); return m ? decodeURIComponent(m[1]) : ''; }
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-/* 第 1 轮：意图没有写、原型先按推荐画出的规则，标“待定”，鼠标停留可看说明 */
-function tbd(id, text) { return '<span class="tbd pending" title="' + esc(id + '（待定，推荐做法已画出）：' + text) + '">待定 ' + id + '</span>'; }
+/* 第 2 轮：R1～R12 产品负责人已全部按推荐决定，定稿不再显示标记（规则说明见 ROUNDS.md） */
+function tbd(id, text) { return ''; }
 
 var NAV = [['params.html', '计划参数'], ['import.html', '参数导入'], ['batches.html', '计算批次'], ['suggestions.html', '补货建议']];
 var PROTO_LINKS = [
@@ -49,7 +49,7 @@ function renderChrome(active, ver) {
     h += '</nav><div class="user"><span>当前参数版本 <span class="ver-chip" id="topVer">v' + (ver || CUR_VERSION) + '</span></span><span>' + USERS.me + '（计划员）</span><a href="#" onclick="return false">退出</a></div></div>';
     document.body.insertAdjacentHTML('afterbegin', h);
   }
-  var p = '<div id="proto"><div class="panel"><div class="note">原型导览（不是产品界面）：点下面的链接查看各画面与关键状态。带 <span class="tbd pending">待定</span> 标记的是意图没有写、原型先按推荐画出的规则，鼠标停留可看说明，等产品负责人决定。</div>';
+  var p = '<div id="proto"><div class="panel"><div class="note">原型导览（不是产品界面）：点下面的链接查看各画面与关键状态。R1～R12 已由产品负责人按推荐决定（第 2 轮），原型为定稿。</div>';
   PROTO_LINKS.forEach(function (g) {
     p += '<h4>' + g[0] + '</h4>';
     g[1].forEach(function (l) { p += '<a href="' + l[0] + '"' + (l[0] === here ? ' class="cur"' : '') + '>' + l[1] + '</a>'; });

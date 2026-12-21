@@ -4,8 +4,8 @@
 <body>
 <main class="guide">
   <div class="page-head"><div><h1>本次改动：修改参数前先看影响</h1>
-    <div class="muted">原型（第 1 轮）。数据写死，演示时间为 2026-12-20 15:30。当前参数版本 v40；最近一个成功批次 20261220-02 用的是 v38，之后有 v39、v40 两次修改。
-    带 <span class="tbd pending">待定</span> 标记的是意图没有写、原型先按推荐画出的规则，等产品负责人决定。</div></div>
+    <div class="muted">原型（第 2 轮，定稿）。数据写死，演示时间为 2026-12-20 15:30。当前参数版本 v40；最近一个成功批次 20261220-02 用的是 v38，之后有 v39、v40 两次修改。
+    意图没有写的规则 R1～R12 已由产品负责人在第 2 轮按推荐决定，清单见 ROUNDS.md。</div></div>
     <a class="btn primary" href="params.html">从计划参数开始</a></div>
 
   <div class="card"><h2>1. 单条保存前的影响预览</h2>
@@ -14,7 +14,7 @@
     <tr><td><a href="params.html?demo=preview-same">建议数量不变</a></td><td>库存足够，改起订量不影响建议：会变化 0 条，差值 0。</td><td class="ac">AC6</td></tr>
     <tr><td><a href="params.html?demo=preview-new">为缺少参数的门店商品新建参数</a></td><td>“改前”显示“该批未参与计算”，条数注明“新增参与计算 1 条”。</td><td class="ac">假设 5</td></tr>
     <tr><td><a href="params.html?demo=preview&ctx=nobatch">还没有已完成的批次</a></td><td>写明“还没有已完成的计算批次，无法估算建议变化”，仍可确认保存。</td><td class="ac">AC7</td></tr>
-    <tr><td><a href="params.html?demo=preview-fail">影响估算失败</a></td><td>不能保存，只能重试或取消。</td><td class="ac">待定 R3</td></tr>
+    <tr><td><a href="params.html?demo=preview-fail">影响估算失败</a></td><td>不能保存，只能重试或取消。</td><td class="ac">R3（已定）</td></tr>
     <tr><td><a href="params.html?demo=conflict">确认时参数已被他人修改</a></td><td>不保存，提示“参数已被他人修改，请重新查看影响后再保存”，回到编辑框保留填写值；顶栏版本只因他人保存变为 v41。</td><td class="ac">AC17</td></tr>
     <tr><td><a href="params.html?demo=saved">确认保存成功</a></td><td>版本 v40 → v41；常驻提示写明新参数从哪一批开始生效、下一次定时计算时间。点该行“历史”可见新记录“尚未被计算批次使用”。</td><td class="ac">AC4 AC9 AC10 AC12</td></tr>
     <tr><td><a href="params.html?demo=nochange">三项都没改</a></td><td>保持现状：提示“没有改动，未保存。参数版本不变。”，不出预览。</td><td class="ac">AC5</td></tr>
