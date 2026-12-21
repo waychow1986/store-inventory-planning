@@ -109,6 +109,16 @@ test('AC14、AC15、AC-103、AC-104、AC-109、AC-110：最近成功批次中参
     await expect(row('P011')).toContainText('已确认');
     await expect(row('P015')).toContainText(REVIEW);
     for (const p of ['P012', 'P013', 'P014']) await expect(row(p)).not.toContainText(REVIEW);
+    // LF-015：标记在状态标签右侧（同一行），常见桌面宽度下不另起一行
+    for (const width of [1366, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      const tag = await row('P011').locator('td.status-cell .tag').boundingBox();
+      const mark = await row('P011').locator('td.status-cell .review').boundingBox();
+      expect(tag && mark, `宽 ${width}：状态标签与复核标记都可见`).toBeTruthy();
+      expect(Math.abs(mark!.y + mark!.height / 2 - (tag!.y + tag!.height / 2)), `宽 ${width}：复核标记与状态标签在同一行`).toBeLessThan(4);
+      expect(mark!.x, `宽 ${width}：复核标记在状态标签右侧`).toBeGreaterThanOrEqual(tag!.x + tag!.width);
+    }
+    await page.setViewportSize({ width: 1366, height: 900 });
     await row('P011').getByText(REVIEW).hover();
     const tip = page.getByRole('tooltip');
     await expect(tip).toContainText(`本批使用参数版本 v${s.P011.review!.batchParamVersion}`);

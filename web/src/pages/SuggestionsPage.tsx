@@ -370,7 +370,7 @@ export function SuggestionsPage() {
               按门店编码、商品编码排序 · 表中同时列出计算依据（日均预测需求保留 2 位小数；三项参数为本批参数版本中的值）
             </div>
             <div className="table-wrap">
-              <table className="grid" aria-label="补货建议">
+              <table className="grid compact sug-grid" aria-label="补货建议">
                 <thead>
                   <tr>
                     {editable && (
@@ -386,14 +386,14 @@ export function SuggestionsPage() {
                     )}
                     <th>门店</th>
                     <th>商品</th>
-                    <th className="num">当前库存</th>
-                    <th className="num">日均预测需求</th>
-                    <th className="num">安全库存天数</th>
-                    <th className="num">补货周期</th>
-                    <th className="num">最小起订量</th>
-                    <th className="num">建议库存</th>
+                    <th className="num">当前<br />库存</th>
+                    <th className="num">日均<br />预测需求</th>
+                    <th className="num">安全库存<br />天数</th>
+                    <th className="num">补货<br />周期</th>
+                    <th className="num">最小<br />起订量</th>
+                    <th className="num">建议<br />库存</th>
                     <th className="num">建议补货量</th>
-                    <th className="num">调整后数量</th>
+                    <th className="num">调整后<br />数量</th>
                     <th>状态</th>
                     <th>操作</th>
                   </tr>

@@ -231,9 +231,10 @@ table.grid { width: 100%; border-collapse: collapse; background: #fff; font-size
 .modal .grid th { position: static; }
 .grid.compact th, .grid.compact td { padding: 8px 8px; }
 .grid.compact th { white-space: normal; vertical-align: bottom; }
-.grid td.status-cell { white-space: normal; min-width: 9em; }
-.grid td.status-cell .review { margin: 4px 0 0; }
-.grid td.status-cell .tag + .review { margin-left: 6px; }
+/* LF-015：复核标记在状态标签右侧，同一行，不换行（与原型一致）；表格过宽时由外层横向滚动 */
+.grid td.status-cell { white-space: nowrap; }
 @media (max-width: 760px) {
   .grid.compact th { white-space: nowrap; }
 }
+/* 补货建议表：列较多，长表头在固定位置分两行，单元格不换行（LF-015 标记与状态同一行） */
+.grid.sug-grid th { white-space: nowrap; }
