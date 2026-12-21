@@ -66,7 +66,7 @@ function wide(on) { document.querySelector('.two-col').style.gridTemplateColumns
 var pv = { page: 1, store: '', onlyDiff: false };
 function previewHtml() {
   var h = '<div class="card"><div class="alert warn"><b>校验全部通过，参数还没有生效。</b>请查看这次导入的影响，确认后才一次生效；取消则什么都不改。离开本页视为取消。 ' +
-    tbd('R12', '影响预览出现后离开或关闭页面时，浏览器先询问“离开将放弃本次导入，参数不会生效”；确认离开后按取消处理') + '</div>' +
+    tbd('R12', '影响预览出现后离开或关闭页面时，浏览器先询问“离开将放弃本次导入，参数不会生效”；确认离开后按取消处理') + ' <button class="btn sm" id="pvLeave" style="border-style:dashed;border-color:#b49b4a;background:#fffdf5;color:#6b5a1e" title="原型演示：模拟计划员离开本页">演示：离开本页</button></div>' +
     fileCard(FILE, CNT.rows + ' 行数据 · 2026-12-20 15:31 上传 · 张敏');
   h += '<div class="stats" style="margin:16px 0 4px"><div class="s"><div class="k">文件行数</div><div class="v">' + CNT.rows + '</div></div>' +
     '<div class="s"><div class="k">修改参数</div><div class="v">' + CNT.mod + '</div></div>' +
@@ -117,6 +117,7 @@ function bindPreview() {
   $('pvStore').onchange = function () { pv.store = this.value; pv.page = 1; renderPvTable(); };
   if ($('pvDiff')) $('pvDiff').onchange = function () { pv.onlyDiff = this.checked; pv.page = 1; renderPvTable(); };
   renderPvTable();
+  $('pvLeave').onclick = openLeave;
   $('pvCancel').onclick = function () { location.href = 'import.html?state=cancelled' + (CTX ? '&ctx=' + CTX : ''); };
   $('pvOk').onclick = function () { location.href = 'import.html?state=' + (qs('conflict') ? 'conflict' : 'success') + (CTX ? '&ctx=' + CTX : ''); };
 }
@@ -184,3 +185,23 @@ $('btnGo').onclick = function () {
   show('validating');
   setTimeout(function () { show($('sim').value); }, 1200);
 };
+
+/* ---------- R12：离开本页时的询问（原型用页面内模拟对话框画出浏览器询问的样子） ---------- */
+function openLeave() {
+  if (!$('leaveDlg')) document.body.insertAdjacentHTML('beforeend',
+    '<div class="mask open" id="leaveMask"></div>' +
+    '<div id="leaveDlg" style="position:fixed;top:16px;left:50%;transform:translateX(-50%);width:440px;background:#fff;border-radius:8px;box-shadow:0 10px 36px rgba(0,0,0,.35);z-index:60;font:13px/1.6 system-ui,-apple-system,sans-serif;color:#202124">' +
+    '<div style="padding:18px 22px 6px;font-size:15px;font-weight:600">离开此页？</div>' +
+    '<div style="padding:4px 22px 14px">离开将放弃本次导入，参数不会生效</div>' +
+    '<div style="display:flex;justify-content:flex-end;gap:8px;padding:0 18px 16px"><button class="btn" id="leaveGo">离开</button><button class="btn primary" id="leaveStay">留在本页</button></div>' +
+    '<div style="border-top:1px dashed #b49b4a;background:#fffdf5;color:#6b5a1e;font-size:12px;padding:8px 14px;border-radius:0 0 8px 8px">原型模拟：真实实现用浏览器自带的离开询问（关闭、刷新或离开页面时由浏览器弹出，样式由浏览器决定）。</div></div>');
+  $('leaveMask').style.display = 'block'; $('leaveDlg').style.display = 'block';
+  $('leaveStay').onclick = function () { $('leaveMask').style.display = 'none'; $('leaveDlg').style.display = 'none'; };
+  $('leaveGo').onclick = function () { location.href = 'import.html?state=left' + (CTX ? '&ctx=' + CTX : ''); };
+}
+if (st === 'left') {
+  $('result').innerHTML = '<div class="alert info" style="border-style:dashed">原型场景：计划员在影响预览中离开了本页并选择“离开”。按取消处理：参数没有生效，参数版本仍为 v40；导入记录显示“未确认，未生效”（见右侧“最近导入”第一条）。</div>';
+  RECENT.unshift(['2026-12-20 15:32', FILE, '<span class="tag gray">未确认，未生效</span>', USERS.me, '看完影响预览后没有确认就离开了页面，视为取消']); renderRecent();
+}
+if (st === 'left') { $('upCard').style.display = ''; steps(''); }
+if (st === 'preview' && qs('demo') === 'leave') openLeave();

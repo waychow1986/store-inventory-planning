@@ -27,6 +27,8 @@ var PROTO_LINKS = [
     ['import.html?state=conflict', '确认时参数已被他人修改'],
     ['import.html?state=success', '确认导入成功（含生效提示）'],
     ['import.html?state=cancelled', '在预览中取消'],
+    ['import.html?state=preview&demo=leave', '在预览中离开本页（离开询问）'],
+    ['import.html?state=left', '离开后：未确认，未生效'],
     ['import.html?state=errors', '有错误行（保持现状，不出预览）'],
     ['import.html?state=nochange', '全部与现值相同（保持现状）']]],
   ['事后追溯', [

@@ -25,6 +25,7 @@
     <tr><td><a href="import.html?state=preview">校验通过后的影响预览</a></td><td>步骤变为 上传 › 校验 › 查看影响 › 确认生效。只列与现值不同的 96 个门店商品（119 行中 23 行与现值相同）；涉及门店、商品列表；会变化的建议条数；逐个门店商品的改前 / 改后 / 差值，分页、按门店筛选。</td><td class="ac">AC3 AC6</td></tr>
     <tr><td><a href="import.html?state=success">确认导入成功</a></td><td>版本 v40 → v41，每个改动记一条历史，附生效提示。</td><td class="ac">AC4</td></tr>
     <tr><td><a href="import.html?state=cancelled">在预览中取消</a></td><td>什么都不改；导入记录显示“已取消，未生效”。离开页面的显示“未确认，未生效”（见最近导入）。</td><td class="ac">AC4 假设 6</td></tr>
+    <tr><td><a href="import.html?state=preview&demo=leave">在预览中离开本页</a> · <a href="import.html?state=left">离开之后</a></td><td>影响预览中点“演示：离开本页”，弹出离开询问：“离开将放弃本次导入，参数不会生效”，按钮“离开”“留在本页”。原型用页面内的模拟对话框画出，真实实现用浏览器自带的离开询问。选“离开”按取消处理，导入记录显示“未确认，未生效”。</td><td class="ac">假设 6 R12</td></tr>
     <tr><td><a href="import.html?state=conflict">确认时参数已被他人修改</a></td><td>不生效，提示需要重新查看影响；可用同一文件重新预览。</td><td class="ac">AC17</td></tr>
     <tr><td><a href="import.html?state=preview&ctx=nobatch">还没有已完成的批次</a></td><td>只列门店商品与参数变化，写明无法估算。</td><td class="ac">AC7</td></tr>
     <tr><td><a href="import.html?state=errors">有错误行</a> · <a href="import.html?state=nochange">全部与现值相同</a></td><td>保持现状，不出预览。</td><td class="ac">AC5</td></tr>

@@ -2,17 +2,18 @@
   "schemaVersion": 1,
   "stepId": "prototype",
   "result": "continue",
-  "reply": "第 2 轮：按你的回答定稿。R1～R12 全部按推荐处理，原型画面和流程没有改动。\n\n改了什么：\n- 各页面去掉了“待定”标记。导览页和右下角“原型导览”的说明改为“R1～R12 已由产品负责人按推荐决定”。\n- prototype/ROUNDS.md 追加了第 2 轮，R1～R12 都记为“已定：按推荐（第 2 轮）”。\n- R12 的浏览器离开询问框原型画不出来，页面上保留了“离开本页视为取消”的说明，实现时按推荐加上询问。\n\n已在本机用 Playwright 打开导览里的全部场景，页面没有报错，也没有残留的“待定”标记。这一轮没有新的待定规则，入口仍是 prototype/index.html。",
-  "summary": "第 2 轮：R1～R12 按推荐定稿，去掉待定标记，原型画面不变。",
+  "reply": "第 3 轮：按你的意见补画了 R12，其余画面不变。\n\n改了什么：\n- 导入页影响预览的提示条里加了“演示：离开本页”。点了以后，页面内弹出模拟的浏览器离开询问：文字“离开将放弃本次导入，参数不会生效”，按钮“离开”“留在本页”。对话框下方注明“原型模拟：真实实现用浏览器自带的离开询问”。\n- 选“留在本页”，询问关闭，预览不变。选“离开”，进入“离开之后”场景：参数没有生效，版本仍是 v40，最近导入的第一条显示“未确认，未生效”。\n- 导览页和右下角“原型导览”加了两个直达链接：“在预览中离开本页（离开询问）”和“离开后：未确认，未生效”。\n- ROUNDS.md 追加了第 3 轮，R12 记为“已定：按推荐（第 2 轮）；第 3 轮已画出”。\n\n实现时要注意一点：主流浏览器（Chrome、Edge、Firefox、Safari）自带的离开询问不显示网页自定义的文字，只显示浏览器固定的提示（如“离开此网站？系统可能不会保存您所做的更改”）。关闭标签页、刷新时，真实看到的是浏览器那句。系统内点顶栏导航离开时，可以由页面弹出写着“离开将放弃本次导入，参数不会生效”的询问。这不改变 R12 的规则，只影响用户实际看到的文字。\n\n已用 Playwright 检查：离开询问能打开，“留在本页”和“离开”都按上面说的走，全部场景没有页面报错。这一轮没有新的待定规则。",
+  "summary": "第 3 轮：导入预览加“离开本页”演示，用模拟对话框画出 R12 的离开询问，ROUNDS.md 记 R12 已画出。",
   "asks": [],
   "outputs": [
-    ".ai-delivery/features/002-v1/prototype/index.html",
+    ".ai-delivery/features/002-v1/prototype/import.js",
     ".ai-delivery/features/002-v1/prototype/app.js",
+    ".ai-delivery/features/002-v1/prototype/index.html",
     ".ai-delivery/features/002-v1/prototype/ROUNDS.md"
   ],
   "prototype": {
     "entry": "prototype/index.html",
-    "round": 2,
+    "round": 3,
     "commitSha": null,
     "newRules": []
   }
