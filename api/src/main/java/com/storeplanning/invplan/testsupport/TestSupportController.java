@@ -10,13 +10,16 @@ import com.storeplanning.invplan.calc.CalcHold;
 import com.storeplanning.invplan.calc.CalcService;
 import com.storeplanning.invplan.common.ApiException;
 import com.storeplanning.invplan.common.FieldError;
+import com.storeplanning.invplan.common.PlannerTestSwitch;
 import com.storeplanning.invplan.config.AppProperties;
+import com.storeplanning.invplan.impact.EstimateTestSwitches;
 import com.storeplanning.invplan.messaging.CalcMessages;
 import com.storeplanning.invplan.messaging.CalcPublisher;
 import com.storeplanning.invplan.param.ParamRepository;
 import com.storeplanning.invplan.param.ParamValues;
 import com.storeplanning.invplan.param.ParamVersionService;
 import com.storeplanning.invplan.schedule.PowerJobRegistrar;
+import com.storeplanning.invplan.schedule.ScheduleService;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import java.nio.charset.StandardCharsets;
@@ -64,11 +67,16 @@ public class TestSupportController {
     private final ParamRepository params;
     private final TransactionTemplate tx;
     private final SessionRepository<Session> sessions;
+    private final ScheduleService schedule;
+    private final EstimateTestSwitches estimateSwitches;
 
     @SuppressWarnings("unchecked")
     public TestSupportController(AppProperties props, PowerJobRegistrar registrar, CalcHold hold, BatchRepository batches, BatchMapper mapper,
                                  CalcService calc, CalcPublisher publisher, JdbcTemplate jdbc, Clock clock, ParamVersionService versions,
-                                 ParamRepository params, TransactionTemplate tx, SessionRepository<? extends Session> sessions) {
+                                 ParamRepository params, TransactionTemplate tx, SessionRepository<? extends Session> sessions,
+                                 ScheduleService schedule, EstimateTestSwitches estimateSwitches) {
+        this.schedule = schedule;
+        this.estimateSwitches = estimateSwitches;
         this.props = props;
         this.registrar = registrar;
         this.hold = hold;
@@ -185,6 +193,44 @@ public class TestSupportController {
             }
         }
         return Optional.empty();
+    }
+
+    /** 按登录名设置或解除一个测试开关（计划 3.9）；loginName 须为已有账号。 */
+    private ResponseEntity<Void> plannerSwitch(String token, JsonNode body, String flag, PlannerTestSwitch sw) {
+        guard(token);
+        JsonNode login = body == null ? null : body.get("loginName");
+        if (login == null || !login.isTextual() || login.asText().isBlank()) {
+            throw ApiException.validation("loginName 不能为空", List.of(new FieldError("loginName", "REQUIRED", "loginName 不能为空")));
+        }
+        Integer n = jdbc.queryForObject("SELECT COUNT(*) FROM planner WHERE login_name = ?", Integer.class, login.asText());
+        if (n == null || n == 0) {
+            throw ApiException.validation("账号不存在", List.of(new FieldError("loginName", "INVALID", "账号不存在")));
+        }
+        JsonNode f = body.get(flag);
+        if (f == null || !f.isBoolean()) {
+            throw ApiException.validation(flag + " 须为 true 或 false", List.of(new FieldError(flag, "INVALID", flag + " 须为 true 或 false")));
+        }
+        sw.set(login.asText(), f.booleanValue());
+        log.info("测试入口：开关 {} 已{}", flag, f.booleanValue() ? "设置" : "解除");
+        return ResponseEntity.noContent().build();
+    }
+
+    @PutMapping("/api/test-support/schedule-unavailable")
+    public ResponseEntity<Void> scheduleUnavailable(@RequestHeader(value = HEADER, required = false) String token,
+                                                    @RequestBody(required = false) JsonNode body) {
+        return plannerSwitch(token, body, "unavailable", schedule.unavailableSwitch());
+    }
+
+    @PutMapping("/api/test-support/impact-estimate-failure")
+    public ResponseEntity<Void> impactEstimateFailure(@RequestHeader(value = HEADER, required = false) String token,
+                                                      @RequestBody(required = false) JsonNode body) {
+        return plannerSwitch(token, body, "failing", estimateSwitches.failure());
+    }
+
+    @PutMapping("/api/test-support/no-successful-batch")
+    public ResponseEntity<Void> noSuccessfulBatch(@RequestHeader(value = HEADER, required = false) String token,
+                                                  @RequestBody(required = false) JsonNode body) {
+        return plannerSwitch(token, body, "enabled", estimateSwitches.noSuccessfulBatch());
     }
 
     @PostMapping("/api/test-support/store-products/{storeCode}/{productCode}/clear-parameter")

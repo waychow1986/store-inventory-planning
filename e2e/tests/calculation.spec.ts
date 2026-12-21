@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { Api, csv, getParam, HEADER, setHold, setParam, support, triggerAndWait, triggerBatch, waitBatch, waitNoActive } from '../support/app';
+import { Api, csv, getParam, HEADER, importAndConfirm, setHold, setParam, support, triggerAndWait, triggerBatch, waitBatch, waitNoActive } from '../support/app';
 import { checkEnv } from '../support/env';
 
 test.beforeAll(() => checkEnv());
@@ -86,8 +86,11 @@ test('AC12：一批开始后再单条修改或导入参数，该批全部建议�
     const no = await triggerBatch(api);
     await waitBatch(api, no, 'RUNNING', 60_000);
     await setParam(api, 'S007', 'P019', { safetyDays: 57, cycleDays: 29, moq: 997 });
-    const imp = await api.upload('计算中导入.csv', csv([HEADER, ['S007', 'P018', 58, 28, 998]]));
-    expect((await imp.json()).status).toBe('APPLIED');
+    // Feature 002：导入预览后确认，结果为“成功”（APPLIED）
+    const imp = await importAndConfirm(api, '计算中导入.csv', csv([HEADER, ['S007', 'P018', 58, 28, 998]]));
+    expect(imp.upload.status).toBe('PENDING_CONFIRM');
+    const rec = (await api.json<{ id: number; status: string }[]>('/api/param-imports?limit=10')).find((x) => x.id === imp.upload.id);
+    expect(rec?.status).toBe('APPLIED');
     await setHold(api.ctx, false);
     await waitBatch(api, no, 'SUCCEEDED');
     const all = await suggestions(api, no);

@@ -37,7 +37,7 @@ public class SuggestionRepository {
         return new SuggestionDto(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(6),
                 rs.getInt(7), rs.getDate(8).toLocalDate().toString(), rs.getDate(9).toLocalDate().toString(), rs.getInt(10),
                 avg.toPlainString(), rs.getInt(12), rs.getInt(13), rs.getInt(14), rs.getInt(15), rs.getInt(16), rs.getBoolean(17),
-                (Integer) rs.getObject(18), rs.getString(19), (Integer) rs.getObject(20), rs.getString(21), cat == null ? null : times.iso(cat));
+                (Integer) rs.getObject(18), rs.getString(19), (Integer) rs.getObject(20), rs.getString(21), cat == null ? null : times.iso(cat), null);
     }
 
     private String where(SuggestionFilter f, List<Object> args) {
@@ -57,7 +57,60 @@ public class SuggestionRepository {
             w.append(" AND s.status = ?");
             args.add(f.status());
         }
+        if (f.reviewAfterVersion() != null) {
+            w.append(" AND ").append(REVIEW_CONDITION);
+            args.add(f.reviewAfterVersion());
+        }
         return w.toString();
+    }
+
+    /** 复核标记条件（BR-7，计划 5.5）：已确认，且该门店商品在该批锁定版本之后有过单条或导入修订。 */
+    static final String REVIEW_CONDITION = "s.status = 'CONFIRMED' AND EXISTS (SELECT 1 FROM param_revision r WHERE r.store_code = s.store_code"
+            + " AND r.product_code = s.product_code AND r.version_no > ? AND r.source_type IN ('SINGLE', 'IMPORT'))";
+
+    public int reviewCount(long batchId, int batchVersion) {
+        Integer n = jdbc.queryForObject("SELECT COUNT(*) FROM suggestion s WHERE s.batch_id = ? AND " + REVIEW_CONDITION, Integer.class,
+                batchId, batchVersion);
+        return n == null ? 0 : n;
+    }
+
+    /**
+     * 给一页建议补上复核说明（只对最近成功批次调用）：已确认、且之后有过修订的，取版本号大于 batchVersion 的最新一条单条或导入修订，
+     * 并比较现值与该批所用参数是否相同（R10）。
+     */
+    public List<SuggestionDto> withReview(List<SuggestionDto> items, int batchVersion) {
+        List<SuggestionDto> confirmed = items.stream().filter(i -> SuggestionStatus.CONFIRMED.equals(i.status())).toList();
+        if (confirmed.isEmpty()) {
+            return items;
+        }
+        Map<String, ReviewInfo.LatestChange> latest = new java.util.HashMap<>();
+        jdbc.query("SELECT store_code, product_code, version_no, changed_at, changed_by_name, source_type, import_file_name, import_row_no"
+                + " FROM param_revision WHERE version_no > ? AND source_type IN ('SINGLE', 'IMPORT') ORDER BY version_no", rs -> {
+                    int row = rs.getInt(8);
+                    Integer rowNo = rs.wasNull() ? null : row;
+                    latest.put(rs.getString(1) + "-" + rs.getString(2), new ReviewInfo.LatestChange(rs.getInt(3), times.iso(rs.getTimestamp(4)),
+                            rs.getString(5), rs.getString(6), rs.getString(7), rowNo));
+                }, batchVersion);
+        if (latest.isEmpty()) {
+            return items;
+        }
+        Map<String, int[]> current = new java.util.HashMap<>();
+        jdbc.query("SELECT store_code, product_code, safety_days, cycle_days, moq FROM param_current", rs -> {
+            current.put(rs.getString(1) + "-" + rs.getString(2), new int[] {rs.getInt(3), rs.getInt(4), rs.getInt(5)});
+        });
+        List<SuggestionDto> out = new ArrayList<>(items.size());
+        for (SuggestionDto i : items) {
+            String k = i.storeCode() + "-" + i.productCode();
+            ReviewInfo.LatestChange lc = latest.get(k);
+            if (!SuggestionStatus.CONFIRMED.equals(i.status()) || lc == null) {
+                out.add(i);
+                continue;
+            }
+            int[] cur = current.get(k);
+            boolean same = cur != null && cur[0] == i.safetyDays() && cur[1] == i.cycleDays() && cur[2] == i.moq();
+            out.add(i.withReview(new ReviewInfo(batchVersion, lc, same)));
+        }
+        return out;
     }
 
     /** 页面列表与导出共用同一查询（同批、同条件、同排序）。 */

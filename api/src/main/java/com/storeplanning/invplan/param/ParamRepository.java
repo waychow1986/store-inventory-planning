@@ -8,7 +8,9 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -73,6 +75,21 @@ public class ParamRepository {
                 missing ? null : rs.getInt(8), rs.getString(9), at == null ? null : times.iso(at));
     }
 
+    /** 读现值（不加锁）。 */
+    public Optional<ParamValues> current(String storeCode, String productCode) {
+        return jdbc.query("SELECT safety_days, cycle_days, moq FROM param_current WHERE store_code = ? AND product_code = ?",
+                (rs, i) -> new ParamValues(rs.getInt(1), rs.getInt(2), rs.getInt(3)), storeCode, productCode).stream().findFirst();
+    }
+
+    /** 读全部现值（不加锁），键为 “门店编码-商品编码”。 */
+    public Map<String, ParamValues> currentAll() {
+        Map<String, ParamValues> out = new HashMap<>();
+        jdbc.query("SELECT store_code, product_code, safety_days, cycle_days, moq FROM param_current", rs -> {
+            out.put(rs.getString(1) + "-" + rs.getString(2), new ParamValues(rs.getInt(3), rs.getInt(4), rs.getInt(5)));
+        });
+        return out;
+    }
+
     /** 读现值（加行锁，须在版本锁之后调用）。 */
     public Optional<ParamValues> currentForUpdate(String storeCode, String productCode) {
         return jdbc.query("SELECT safety_days, cycle_days, moq FROM param_current WHERE store_code = ? AND product_code = ? FOR UPDATE",
@@ -112,10 +129,20 @@ public class ParamRepository {
     }
 
     public record HistoryEntry(String changedAt, String changedByName, String sourceType, String importFileName,
-                               Integer importRowNo, int versionNo, HistoryValues before, HistoryValues after) {
+                               Integer importRowNo, int versionNo, HistoryValues before, HistoryValues after, FirstUseResolver.FirstUse firstUse) {
     }
 
+    /**
+     * 修改历史（只含单条保存与导入，按时间倒序）；每条带“首次用上的批次”（BR-6，计划 5.4）：由该门店商品的全部修订
+     * （含测试恢复，它同样改变现行参数）与非跳过批次的锁定版本推出，不新增写入。
+     */
     public List<HistoryEntry> history(String storeCode, String productCode) {
+        List<Integer> allVersions = jdbc.queryForList("SELECT version_no FROM param_revision WHERE store_code = ? AND product_code = ?"
+                + " ORDER BY version_no", Integer.class, storeCode, productCode);
+        int minVersion = allVersions.isEmpty() ? 0 : allVersions.get(0);
+        List<FirstUseResolver.Batch> batches = jdbc.query("SELECT id, batch_no, status, param_version_no FROM calc_batch"
+                        + " WHERE status <> 'SKIPPED' AND param_version_no IS NOT NULL AND param_version_no >= ? ORDER BY id",
+                (rs, i) -> new FirstUseResolver.Batch(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getInt(4)), minVersion);
         return jdbc.query("SELECT changed_at, changed_by_name, source_type, import_file_name, import_row_no, version_no,"
                         + " before_safety_days, before_cycle_days, before_moq, safety_days, cycle_days, moq FROM param_revision"
                         + " WHERE store_code = ? AND product_code = ? AND source_type IN ('SINGLE', 'IMPORT')"
@@ -126,8 +153,9 @@ public class ParamRepository {
                     int bs = rs.getInt(7);
                     HistoryValues before = rs.wasNull() ? null : new HistoryValues(bs, rs.getInt(8), rs.getInt(9));
                     HistoryValues after = new HistoryValues(rs.getInt(10), rs.getInt(11), rs.getInt(12));
+                    int v = rs.getInt(6);
                     return new HistoryEntry(times.iso(rs.getTimestamp(1)), rs.getString(2), rs.getString(3), rs.getString(4),
-                            importRow, rs.getInt(6), before, after);
+                            importRow, v, before, after, FirstUseResolver.resolve(v, allVersions, batches));
                 }, storeCode, productCode);
     }
 

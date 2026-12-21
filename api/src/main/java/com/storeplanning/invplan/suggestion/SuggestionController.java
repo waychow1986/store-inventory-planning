@@ -13,6 +13,7 @@ import com.storeplanning.invplan.param.ParamRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -39,7 +40,7 @@ public class SuggestionController {
 
     public record OverviewBatch(String batchNo, String triggerType, String triggeredByName, String startedAt, String completedAt,
                                 Integer paramVersionNo, Integer missingParamCount, int suggestionCount, int needReplenishCount,
-                                int pendingCount, int adjustedCount, int confirmedCount) {
+                                int pendingCount, int adjustedCount, int confirmedCount, Integer reviewCount) {
     }
 
     public record Overview(OverviewBatch batch, boolean editable, String latestBatchNo) {
@@ -58,28 +59,39 @@ public class SuggestionController {
         }
         String latest = batches.latestSuccessful().map(BatchRow::batchNo).orElse(null);
         Map<String, Object> c = repo.counts(b.id());
+        boolean isLatest = b.batchNo().equals(latest);
+        Integer reviewCount = isLatest && b.paramVersionNo() != null ? Integer.valueOf(repo.reviewCount(b.id(), b.paramVersionNo())) : null;
         OverviewBatch ob = new OverviewBatch(b.batchNo(), b.triggerType(), b.triggeredByName(), times.iso(b.startedAt()),
                 times.iso(b.completedAt()), b.paramVersionNo(), b.missingParamCount(), n(c.get("total")), n(c.get("need")),
-                n(c.get("pending")), n(c.get("adjusted")), n(c.get("confirmed")));
-        return new Overview(ob, b.batchNo().equals(latest), latest);
+                n(c.get("pending")), n(c.get("adjusted")), n(c.get("confirmed")), reviewCount);
+        return new Overview(ob, isLatest, latest);
     }
 
-    /** 解析列表与导出共用的筛选条件。 */
-    public SuggestionFilter filter(QueryParams q) {
+    private static final Set<String> BOOLEAN = Set.of("true", "false");
+
+    @GetMapping("/api/suggestions")
+    @AllowedQuery({"batchNo", "storeCode", "keyword", "status", "reviewNeeded", "page", "size"})
+    public PageResult<SuggestionDto> list(HttpServletRequest request) {
+        QueryParams q = QueryParams.of(request);
         BatchRow b = service.successfulBatch(q, true);
         String store = q.optString("storeCode", 16);
         if (store != null && !params.storeExists(store)) {
             throw ApiException.badQuery("storeCode", "门店不存在");
         }
-        return new SuggestionFilter(b.id(), store, q.optString("keyword", 64), q.optEnum("status", SuggestionStatus.ALL));
-    }
-
-    @GetMapping("/api/suggestions")
-    @AllowedQuery({"batchNo", "storeCode", "keyword", "status", "page", "size"})
-    public PageResult<SuggestionDto> list(HttpServletRequest request) {
-        QueryParams q = QueryParams.of(request);
-        SuggestionFilter f = filter(q);
-        return repo.page(f, q.paging());
+        String keyword = q.optString("keyword", 64);
+        String status = q.optEnum("status", SuggestionStatus.ALL);
+        boolean reviewNeeded = "true".equals(q.optEnum("reviewNeeded", BOOLEAN));
+        boolean latest = service.isLatest(b.id());
+        if (reviewNeeded && !latest) {
+            throw ApiException.badQuery("reviewNeeded", "较早的批次没有复核标记");
+        }
+        SuggestionFilter f = new SuggestionFilter(b.id(), store, keyword, status,
+                reviewNeeded ? b.paramVersionNo() : null);
+        PageResult<SuggestionDto> page = repo.page(f, q.paging());
+        if (!latest || b.paramVersionNo() == null) {
+            return page;
+        }
+        return new PageResult<>(repo.withReview(page.items(), b.paramVersionNo()), page.total(), page.page(), page.size());
     }
 
     @PutMapping("/api/suggestions/{id}/adjustment")

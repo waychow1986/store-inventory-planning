@@ -39,11 +39,125 @@ export interface ParamSummary {
   missingCount: number;
 }
 
-export interface SaveResult {
+export interface ParamValues {
+  safetyDays: number;
+  cycleDays: number;
+  moq: number;
+}
+
+/** 对比批次 = 预览时最近一个成功批次。 */
+export interface CompareBatch {
+  batchNo: string;
+  paramVersionNo: number;
+  calcDate: string;
+}
+
+export type SuggestionStatusCode = 'PENDING' | 'ADJUSTED' | 'CONFIRMED';
+
+/** 一个门店商品的影响（BR-2、BR-3）。 */
+export interface ImpactItem {
+  storeCode: string;
+  storeName: string;
+  productCode: string;
+  productName: string;
+  rowNo: number | null;
+  before: ParamValues | null;
+  after: ParamValues;
+  inBatch: boolean;
+  batchParams: ParamValues | null;
+  currentStock: number | null;
+  suggestedStockBefore: number | null;
+  suggestedStockAfter: number | null;
+  qtyBefore: number | null;
+  qtyAfter: number | null;
+  qtyDiff: number | null;
+  qtyChanged: boolean;
+  suggestionStatus: SuggestionStatusCode | null;
+}
+
+/** 与计算的先后（FR-018）。 */
+export interface EffectTiming {
+  currentVersion: number;
+  nextVersion: number | null;
+  activeBatch: { batchNo: string; status: 'QUEUED' | 'RUNNING'; paramVersionNo: number } | null;
+  schedule: { available: boolean; nextTriggerAt: string | null; description: string };
+}
+
+export interface SinglePreview {
+  previewId: string;
+  kind: 'SINGLE';
+  baseVersion: number;
+  createdAt: string;
+  item: ImpactItem;
+  compareBatch: CompareBatch | null;
+  impact: { changedCount: number; newlyIncludedCount: number } | null;
+  timing: EffectTiming;
+}
+
+export interface SinglePreviewResult {
   changed: boolean;
+  currentVersion: number;
+  item: ParamItem;
+  preview: SinglePreview | null;
+}
+
+export interface CodeCount {
+  code: string;
+  name: string;
+  count: number;
+}
+
+export interface ImportPreview {
+  previewId: string;
+  kind: 'IMPORT';
+  baseVersion: number;
+  createdAt: string;
+  importId: number;
+  fileName: string;
+  dataRowCount: number;
+  updatedCount: number;
+  createdCount: number;
+  unchangedCount: number;
+  revisionCount: number;
+  compareBatch: CompareBatch | null;
+  impact: {
+    changedCount: number;
+    newlyIncludedCount: number;
+    unchangedQtyCount: number;
+    qtyBeforeTotal: number;
+    qtyAfterTotal: number;
+    qtyDiffTotal: number;
+    confirmedCount: number;
+  } | null;
+  stores: CodeCount[];
+  products: CodeCount[];
+  timing: EffectTiming;
+}
+
+export interface ConfirmResult {
+  previewId: string;
+  kind: 'SINGLE' | 'IMPORT';
   versionBefore: number;
   versionAfter: number;
-  item: ParamItem;
+  revisionCount: number;
+  item: ParamItem | null;
+  importRecord: {
+    id: number;
+    fileName: string;
+    dataRowCount: number;
+    createdCount: number;
+    updatedCount: number;
+    unchangedCount: number;
+  } | null;
+  timing: EffectTiming;
+  duplicate: boolean;
+}
+
+/** 修改首次被哪个批次用上（BR-6）。 */
+export interface FirstUse {
+  kind: 'USED' | 'NOT_YET_USED' | 'SUPERSEDED';
+  batchNo: string | null;
+  batchStatus: 'QUEUED' | 'RUNNING' | 'SUCCEEDED' | 'FAILED' | null;
 }
 
 export interface HistoryValues {
@@ -61,6 +175,7 @@ export interface HistoryEntry {
   versionNo: number;
   before: HistoryValues | null;
   after: HistoryValues;
+  firstUse: FirstUse;
 }
 
 export const SOURCE_LABEL: Record<string, string> = {
@@ -82,7 +197,7 @@ export interface ImportErrorItem {
 export interface ImportResult {
   id: number;
   fileName: string;
-  status: 'APPLIED' | 'NO_CHANGE' | 'REJECTED';
+  status: 'APPLIED' | 'NO_CHANGE' | 'REJECTED' | 'PENDING_CONFIRM';
   rejectCode: string | null;
   message: string;
   missingColumns: string[] | null;
@@ -98,6 +213,8 @@ export interface ImportResult {
   versionAfter: number;
   importedAt: string;
   importedByName: string;
+  preview: ImportPreview | null;
+  estimateFailed: boolean;
 }
 
 export interface ImportRecord {
@@ -105,7 +222,7 @@ export interface ImportRecord {
   importedAt: string;
   importedByName: string;
   fileName: string;
-  status: 'APPLIED' | 'NO_CHANGE' | 'REJECTED';
+  status: 'APPLIED' | 'NO_CHANGE' | 'REJECTED' | 'PENDING_CONFIRM' | 'CANCELLED';
   versionAfter: number | null;
   errorRowCount: number | null;
   rejectCode: string | null;
@@ -168,6 +285,21 @@ export interface Suggestion {
   confirmedQty: number | null;
   confirmedByName: string | null;
   confirmedAt: string | null;
+  review: ReviewInfo | null;
+}
+
+/** “参数已变，建议复核”的说明（R10）。 */
+export interface ReviewInfo {
+  batchParamVersion: number;
+  latestChange: {
+    versionNo: number;
+    changedAt: string;
+    changedByName: string;
+    sourceType: 'SINGLE' | 'IMPORT';
+    importFileName: string | null;
+    importRowNo: number | null;
+  };
+  currentSameAsBatch: boolean;
 }
 
 export interface SuccessfulBatch {
@@ -194,6 +326,7 @@ export interface SuggestionOverview {
     pendingCount: number;
     adjustedCount: number;
     confirmedCount: number;
+    reviewCount: number | null;
   } | null;
   editable: boolean;
   latestBatchNo: string | null;

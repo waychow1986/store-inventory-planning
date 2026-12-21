@@ -155,10 +155,60 @@ export async function getParam(api: Api, store: string, product: string): Promis
   return it;
 }
 
-export async function setParam(api: Api, store: string, product: string, v: { safetyDays: number; cycleDays: number; moq: number }) {
-  const r = await api.put(`/api/params/${store}/${product}`, v);
-  expect(r.status()).toBe(200);
+export interface ParamValues {
+  safetyDays: number;
+  cycleDays: number;
+  moq: number;
+}
+
+/** 单条影响预览（不保存）。 */
+export async function previewParam(api: Api, store: string, product: string, v: ParamValues) {
+  const r = await api.post(`/api/params/${store}/${product}/impact-preview`, v);
+  expect(r.status(), `预览 ${store}-${product}`).toBe(200);
   return r.json();
+}
+
+export async function confirmPreview(api: Api, previewId: string) {
+  return api.post(`/api/param-previews/${previewId}/confirmation`, {});
+}
+
+/**
+ * 单条保存 = 影响预览 + 确认（Feature 002）。返回确认结果（versionBefore、versionAfter、item）；
+ * 三项都与现值相同时返回 { changed: false, versionBefore, versionAfter }（版本不变）。
+ */
+export async function setParam(api: Api, store: string, product: string, v: ParamValues) {
+  const p = await previewParam(api, store, product, v);
+  if (!p.changed) return { changed: false, versionBefore: p.currentVersion, versionAfter: p.currentVersion, item: p.item };
+  const r = await confirmPreview(api, p.preview.previewId);
+  expect(r.status(), `确认保存 ${store}-${product}`).toBe(200);
+  return { changed: true, ...(await r.json()) };
+}
+
+/** 上传导入文件；校验通过且有改动时确认。返回 { upload, confirm }（confirm 为空表示没有出预览）。 */
+export async function importAndConfirm(api: Api, fileName: string, buffer: Buffer) {
+  const r = await api.upload(fileName, buffer);
+  expect(r.status()).toBe(200);
+  const upload = await r.json();
+  if (upload.status !== 'PENDING_CONFIRM' || !upload.preview) return { upload, confirm: null };
+  const c = await confirmPreview(api, upload.preview.previewId);
+  expect(c.status(), '确认导入').toBe(200);
+  return { upload, confirm: await c.json() };
+}
+
+/** 按登录名生效的测试开关（schedule-unavailable / impact-estimate-failure / no-successful-batch）。 */
+export async function plannerSwitch(api: APIRequestContext, path: string, loginName: string, flag: string, on: boolean) {
+  const r = await api.fetch(`/api/test-support/${path}`, {
+    method: 'PUT',
+    data: { loginName, [flag]: on },
+    headers: { 'X-Test-Support-Token': testSupportToken() },
+  });
+  expect(r.status(), `测试开关 ${path}`).toBe(204);
+}
+
+/** 最近成功批次的批次号。 */
+export async function latestSuccessful(api: Api): Promise<string | null> {
+  const ov = await api.json<{ batch: { batchNo: string } | null }>('/api/suggestions/overview');
+  return ov.batch?.batchNo ?? null;
 }
 
 export async function currentVersion(api: Api): Promise<number> {

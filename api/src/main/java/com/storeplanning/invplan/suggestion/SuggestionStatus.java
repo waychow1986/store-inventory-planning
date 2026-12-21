@@ -3,6 +3,7 @@ package com.storeplanning.invplan.suggestion;
 import java.util.Set;
 
 public final class SuggestionStatus {
+    public static final String CONFIRMED = "CONFIRMED";
     public static final Set<String> ALL = Set.of("PENDING", "ADJUSTED", "CONFIRMED");
 
     private SuggestionStatus() {

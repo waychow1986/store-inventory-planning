@@ -224,7 +224,7 @@ export function AdjustmentLogDrawer({ s, batchLabel, onClose }: { s: Suggestion;
   );
 }
 
-export function ExportDialog({ request, onClose }: { request: Record<string, string | undefined>; onClose: () => void }) {
+export function ExportDialog({ request, onClose }: { request: Record<string, string | boolean | undefined>; onClose: () => void }) {
   const [result, setResult] = useState<ExportCreated | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);

@@ -168,6 +168,160 @@ components:
           allOf: [{ $ref: "#/components/schemas/ParamValues" }]
           nullable: true
         after: { $ref: "#/components/schemas/ParamValues" }
+        firstUse: { $ref: "#/components/schemas/FirstUse" }
+    FirstUse:
+      type: object
+      description: 这条修改首次被哪个批次用上（BR-6）
+      properties:
+        kind:
+          type: string
+          enum: [USED, NOT_YET_USED, SUPERSEDED]
+          description: USED 有首次用上的批次；NOT_YET_USED “尚未被计算批次使用”；SUPERSEDED “未被任何批次使用（已被后续修改替代）”
+        batchNo: { type: string, nullable: true }
+        batchStatus: { type: string, nullable: true, enum: [QUEUED, RUNNING, SUCCEEDED, FAILED, null] }
+    CompareBatch:
+      type: object
+      nullable: true
+      description: 对比批次 = 预览时最近一个成功批次；没有成功批次时为 null
+      properties:
+        batchNo: { type: string }
+        paramVersionNo: { type: integer }
+        calcDate: { type: string, format: date }
+    ImpactItem:
+      type: object
+      properties:
+        storeCode: { type: string }
+        storeName: { type: string }
+        productCode: { type: string }
+        productName: { type: string }
+        rowNo: { type: integer, nullable: true, description: 导入文件行号；单条为 null }
+        before:
+          allOf: [{ $ref: "#/components/schemas/ParamValues" }]
+          nullable: true
+          description: 预览时现值；原来缺少参数为 null（新建）
+        after: { $ref: "#/components/schemas/ParamValues" }
+        inBatch: { type: boolean, description: 对比批次中有没有它的建议 }
+        batchParams:
+          allOf: [{ $ref: "#/components/schemas/ParamValues" }]
+          nullable: true
+        currentStock: { type: integer, nullable: true }
+        suggestedStockBefore: { type: integer, nullable: true }
+        suggestedStockAfter: { type: integer, nullable: true }
+        qtyBefore: { type: integer, nullable: true, description: 该批建议补货量；inBatch=false 时为 null（“该批未参与计算”） }
+        qtyAfter: { type: integer, nullable: true, description: 估算；没有对比批次时为 null }
+        qtyDiff: { type: integer, nullable: true }
+        qtyChanged: { type: boolean }
+        suggestionStatus: { type: string, nullable: true, enum: [PENDING, ADJUSTED, CONFIRMED, null] }
+    EffectTiming:
+      type: object
+      description: 与计算的先后（FR-018）
+      properties:
+        currentVersion: { type: integer, description: 预览中为当前参数版本；确认后为新参数版本 }
+        nextVersion: { type: integer, nullable: true, description: 预览中为确认后将生成的版本；确认后为 null }
+        activeBatch:
+          type: object
+          nullable: true
+          properties:
+            batchNo: { type: string }
+            status: { type: string, enum: [QUEUED, RUNNING] }
+            paramVersionNo: { type: integer }
+        schedule:
+          type: object
+          properties:
+            available: { type: boolean }
+            nextTriggerAt: { type: string, format: date-time, nullable: true }
+            description: { type: string }
+    SinglePreview:
+      type: object
+      properties:
+        previewId: { type: string, format: uuid }
+        kind: { type: string, enum: [SINGLE] }
+        baseVersion: { type: integer }
+        createdAt: { type: string, format: date-time }
+        item: { $ref: "#/components/schemas/ImpactItem" }
+        compareBatch: { $ref: "#/components/schemas/CompareBatch" }
+        impact:
+          type: object
+          nullable: true
+          properties:
+            changedCount: { type: integer, enum: [0, 1] }
+            newlyIncludedCount: { type: integer, enum: [0, 1] }
+        timing: { $ref: "#/components/schemas/EffectTiming" }
+    CodeCount:
+      type: object
+      properties:
+        code: { type: string }
+        name: { type: string }
+        count: { type: integer }
+    ImportPreview:
+      type: object
+      nullable: true
+      properties:
+        previewId: { type: string, format: uuid }
+        kind: { type: string, enum: [IMPORT] }
+        baseVersion: { type: integer }
+        createdAt: { type: string, format: date-time }
+        importId: { type: integer, format: int64 }
+        fileName: { type: string }
+        dataRowCount: { type: integer }
+        updatedCount: { type: integer }
+        createdCount: { type: integer }
+        unchangedCount: { type: integer }
+        revisionCount: { type: integer }
+        compareBatch: { $ref: "#/components/schemas/CompareBatch" }
+        impact:
+          type: object
+          nullable: true
+          properties:
+            changedCount: { type: integer }
+            newlyIncludedCount: { type: integer }
+            unchangedQtyCount: { type: integer }
+            qtyBeforeTotal: { type: integer }
+            qtyAfterTotal: { type: integer }
+            qtyDiffTotal: { type: integer }
+            confirmedCount: { type: integer }
+        stores: { type: array, items: { $ref: "#/components/schemas/CodeCount" } }
+        products: { type: array, items: { $ref: "#/components/schemas/CodeCount" } }
+        timing: { $ref: "#/components/schemas/EffectTiming" }
+    ConfirmResult:
+      type: object
+      properties:
+        previewId: { type: string, format: uuid }
+        kind: { type: string, enum: [SINGLE, IMPORT] }
+        versionBefore: { type: integer }
+        versionAfter: { type: integer }
+        revisionCount: { type: integer }
+        item:
+          allOf: [{ $ref: "#/components/schemas/ParamItem" }]
+          nullable: true
+        importRecord:
+          type: object
+          nullable: true
+          properties:
+            id: { type: integer, format: int64 }
+            fileName: { type: string }
+            dataRowCount: { type: integer }
+            createdCount: { type: integer }
+            updatedCount: { type: integer }
+            unchangedCount: { type: integer }
+        timing: { $ref: "#/components/schemas/EffectTiming" }
+        duplicate: { type: boolean, description: 重复确认时为 true，返回第一次确认的结果 }
+    ReviewInfo:
+      type: object
+      nullable: true
+      description: “参数已变，建议复核”（只在最近成功批次、已确认、该批锁定版本之后有过单条或导入修订时有值）
+      properties:
+        batchParamVersion: { type: integer }
+        latestChange:
+          type: object
+          properties:
+            versionNo: { type: integer }
+            changedAt: { type: string, format: date-time }
+            changedByName: { type: string }
+            sourceType: { type: string, enum: [SINGLE, IMPORT] }
+            importFileName: { type: string, nullable: true }
+            importRowNo: { type: integer, nullable: true }
+        currentSameAsBatch: { type: boolean }
     ImportError:
       type: object
       properties:
@@ -182,7 +336,7 @@ components:
       properties:
         id: { type: integer, format: int64 }
         fileName: { type: string }
-        status: { type: string, enum: [APPLIED, NO_CHANGE, REJECTED] }
+        status: { type: string, enum: [APPLIED, NO_CHANGE, REJECTED, PENDING_CONFIRM] }
         rejectCode:
           type: string
           nullable: true
@@ -204,6 +358,10 @@ components:
         unchangedCount: { type: integer, nullable: true }
         versionBefore: { type: integer }
         versionAfter: { type: integer }
+        importedAt: { type: string, format: date-time }
+        importedByName: { type: string }
+        preview: { $ref: "#/components/schemas/ImportPreview" }
+        estimateFailed: { type: boolean, description: PENDING_CONFIRM 且估算失败时为 true（只能重试或取消导入） }
     ImportRecord:
       type: object
       properties:
@@ -211,7 +369,10 @@ components:
         importedAt: { type: string, format: date-time }
         importedByName: { type: string }
         fileName: { type: string }
-        status: { type: string, enum: [APPLIED, NO_CHANGE, REJECTED] }
+        status:
+          type: string
+          enum: [APPLIED, NO_CHANGE, REJECTED, PENDING_CONFIRM, CANCELLED]
+          description: PENDING_CONFIRM “未确认，未生效”；CANCELLED “已取消，未生效”
         versionAfter: { type: integer, nullable: true }
         errorRowCount: { type: integer, nullable: true }
         rejectCode: { type: string, nullable: true }
@@ -254,6 +415,7 @@ components:
         confirmedQty: { type: integer, nullable: true }
         confirmedByName: { type: string, nullable: true }
         confirmedAt: { type: string, format: date-time, nullable: true }
+        review: { $ref: "#/components/schemas/ReviewInfo" }
 
 paths:
   /api/openapi.yaml:
@@ -446,9 +608,9 @@ paths:
                       items: { type: array, items: { $ref: "#/components/schemas/ParamItem" } }
         "400": { $ref: "#/components/responses/BadQuery" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
-  /api/params/{storeCode}/{productCode}:
-    put:
-      summary: 单条保存（三项各为 JSON 值，原样校验；小数按原值校验，不经 double 丢精度）
+  /api/params/{storeCode}/{productCode}/impact-preview:
+    post:
+      summary: 单条影响预览（替换原直接保存）：校验通过且有改动时生成预览，不保存；确认见 /api/param-previews/{previewId}/confirmation
       parameters:
         - $ref: "#/components/parameters/storeCodePath"
         - $ref: "#/components/parameters/productCodePath"
@@ -464,19 +626,80 @@ paths:
                 moq: { description: "整数 ≥ 0（上限 2147483647）" }
       responses:
         "200":
-          description: changed=true 已生效、版本加 1；changed=false 三项都与现值相同（“没有改动”），versionAfter = versionBefore
+          description: changed=false 三项都与现值相同（“没有改动，未保存。参数版本不变。”），preview=null；changed=true 返回预览，参数尚未保存
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   changed: { type: boolean }
-                  versionBefore: { type: integer }
-                  versionAfter: { type: integer }
+                  currentVersion: { type: integer }
                   item: { $ref: "#/components/schemas/ParamItem" }
+                  preview:
+                    allOf: [{ $ref: "#/components/schemas/SinglePreview" }]
+                    nullable: true
         "400": { $ref: "#/components/responses/Validation" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "404": { description: STORE_PRODUCT_NOT_FOUND, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "503": { description: "IMPACT_ESTIMATE_FAILED（“暂时无法估算这次修改的影响，参数没有保存”），不写任何数据", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/param-previews/{previewId}/confirmation:
+    post:
+      summary: 确认保存（单条与导入共用）；只按预览编号进行，请求不带参数值；只能确认本人在当前登录会话中打开的预览
+      parameters:
+        - { name: previewId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: 已保存（版本加 1）；重复确认时返回第一次的结果，duplicate=true，不再写数据
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConfirmResult" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { description: PREVIEW_NOT_FOUND（不存在、不是本人的或不是在当前登录会话中生成的）, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409":
+          description: "PARAM_VERSION_CHANGED（“参数已被他人修改，请重新查看影响后再保存”，附 previewVersion、currentVersion）；PREVIEW_CANCELLED；PREVIEW_SUPERSEDED"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /api/param-previews/{previewId}/cancellation:
+    post:
+      summary: 取消预览（什么都不改）；导入预览同时把导入记录改为 CANCELLED；已取消或已替代的照常返回
+      parameters:
+        - { name: previewId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: 已取消
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  previewId: { type: string, format: uuid }
+                  status: { type: string, enum: [CANCELLED, SUPERSEDED] }
+                  currentVersion: { type: integer }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { description: PREVIEW_NOT_FOUND, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: PREVIEW_CONFIRMED（已确认，不能取消）, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/param-previews/{previewId}/items:
+    get:
+      summary: 预览明细（按门店编码、商品编码升序）；未识别的查询参数一律拒绝
+      parameters:
+        - { name: previewId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: storeCode, in: query, required: false, description: "已有门店编码；不存在 400（param=storeCode）；存在但不在本次预览中时返回空列表", schema: { type: string, minLength: 1, maxLength: 16 } }
+        - { name: changedOnly, in: query, required: false, description: "true 只返回 qtyChanged=true 的条目", schema: { type: string, enum: ["true", "false"], default: "false" } }
+        - $ref: "#/components/parameters/page"
+        - $ref: "#/components/parameters/size"
+      responses:
+        "200":
+          description: 分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Page"
+                  - type: object
+                    properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/ImpactItem" } }
+        "400": { $ref: "#/components/responses/BadQuery" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { description: PREVIEW_NOT_FOUND, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/params/{storeCode}/{productCode}/history:
     get:
       summary: 修改历史（按 changedAt 倒序；预置与测试造数的修订不在其中）
@@ -508,7 +731,7 @@ paths:
                 file: { type: string, format: binary }
       responses:
         "200":
-          description: 导入结果（APPLIED / NO_CHANGE / REJECTED）
+          description: 导入结果（NO_CHANGE / REJECTED 与现状相同；校验全部通过且有改动时为 PENDING_CONFIRM：参数尚未生效，preview 为影响预览，估算失败时 estimateFailed=true）
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ImportResult" }
@@ -527,6 +750,35 @@ paths:
               schema: { type: array, items: { $ref: "#/components/schemas/ImportRecord" } }
         "400": { $ref: "#/components/responses/BadQuery" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
+  /api/param-imports/{importId}/impact-preview:
+    post:
+      summary: 重新查看影响 / 估算失败后重试：用同一份已上传文件按最新参数重新校验与估算；此前未确认的预览置为已替代
+      parameters:
+        - { name: importId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: 同上传结果（现在全部与现值相同时为 NO_CHANGE）
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ImportResult" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { description: IMPORT_NOT_FOUND（不存在或不是本人的）, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: IMPORT_NOT_PENDING（“这次导入已结束，不能再查看影响”）, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /api/param-imports/{importId}/cancellation:
+    post:
+      summary: 取消导入：本人的 PENDING_CONFIRM 导入记录改为 CANCELLED（“已取消，未生效”），未确认的预览一并取消；已取消的再取消照常返回
+      parameters:
+        - { name: importId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: 导入记录
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ImportRecord" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { description: IMPORT_NOT_FOUND, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: IMPORT_NOT_PENDING, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/param-imports/{id}/errors.xlsx:
     get:
       summary: 下载错误清单（行号、列、原因、原值）
@@ -678,6 +930,7 @@ paths:
                       pendingCount: { type: integer }
                       adjustedCount: { type: integer }
                       confirmedCount: { type: integer }
+                      reviewCount: { type: integer, nullable: true, description: 所示批次为最近成功批次时为带“参数已变，建议复核”标记的条数，否则 null }
                   editable: { type: boolean, description: 只有最近一个成功批次可确认、调整 }
                   latestBatchNo: { type: string, nullable: true }
         "400": { description: "INVALID_QUERY_PARAM：batchNo 不存在（“批次不存在”）或不是成功批次（“该批次没有补货建议”）", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
@@ -690,6 +943,7 @@ paths:
         - { name: storeCode, in: query, required: false, description: 已有门店, schema: { type: string } }
         - { name: keyword, in: query, required: false, schema: { type: string, minLength: 1, maxLength: 64 } }
         - { name: status, in: query, required: false, schema: { type: string, enum: [PENDING, ADJUSTED, CONFIRMED] } }
+        - { name: reviewNeeded, in: query, required: false, description: "true 只列带“参数已变，建议复核”标记的建议；batchNo 不是最近成功批次时 400（param=reviewNeeded，“较早的批次没有复核标记”）", schema: { type: string, enum: ["true", "false"], default: "false" } }
         - $ref: "#/components/parameters/page"
         - $ref: "#/components/parameters/size"
       responses:
@@ -821,6 +1075,7 @@ paths:
                 storeCode: { type: string }
                 keyword: { type: string }
                 status: { type: string, enum: [PENDING, ADJUSTED, CONFIRMED] }
+                reviewNeeded: { type: boolean, default: false, description: "true 只导出带复核标记的建议，筛选条件文字末尾加“参数已变，建议复核”；须为最近成功批次；各行不加标记" }
       responses:
         "201":
           description: 已生成；下载链接为 {页面所在源}/exports/{exportId}
@@ -914,6 +1169,63 @@ paths:
                 type: object
                 properties:
                   held: { type: boolean }
+        "403": { description: TEST_SUPPORT_TOKEN_INVALID }
+        "404": { description: 未开放 }
+  /api/test-support/schedule-unavailable:
+    put:
+      summary: 按登录名设置或解除“定时规则读不到”（Redis 键 invplan:test:schedule-unavailable:{loginName}，最长 35 分钟）
+      security: [{ testSupportToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [loginName, unavailable]
+              properties:
+                loginName: { type: string }
+                unavailable: { type: boolean }
+      responses:
+        "204": { description: 已设置 }
+        "400": { $ref: "#/components/responses/Validation" }
+        "403": { description: TEST_SUPPORT_TOKEN_INVALID }
+        "404": { description: 未开放 }
+  /api/test-support/impact-estimate-failure:
+    put:
+      summary: 按登录名设置或解除“影响估算失败”（Redis 键 invplan:test:impact-estimate-failure:{loginName}，最长 35 分钟）
+      security: [{ testSupportToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [loginName, failing]
+              properties:
+                loginName: { type: string }
+                failing: { type: boolean }
+      responses:
+        "204": { description: 已设置 }
+        "400": { $ref: "#/components/responses/Validation" }
+        "403": { description: TEST_SUPPORT_TOKEN_INVALID }
+        "404": { description: 未开放 }
+  /api/test-support/no-successful-batch:
+    put:
+      summary: 按登录名设置或解除“视为没有成功批次”（只影响该计划员的影响估算；Redis 键 invplan:test:no-successful-batch:{loginName}，最长 35 分钟）
+      security: [{ testSupportToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [loginName, enabled]
+              properties:
+                loginName: { type: string }
+                enabled: { type: boolean }
+      responses:
+        "204": { description: 已设置 }
+        "400": { $ref: "#/components/responses/Validation" }
         "403": { description: TEST_SUPPORT_TOKEN_INVALID }
         "404": { description: 未开放 }
   /api/test-support/batches/{batchNo}/age:

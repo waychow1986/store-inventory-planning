@@ -80,6 +80,18 @@ public class ExportService {
         return v;
     }
 
+    /** 可选布尔字段：缺省或 null 为 false；不是 JSON 布尔时 400（计划 3.7、D-10）。 */
+    private static boolean bool(JsonNode body, String field) {
+        JsonNode n = body == null ? null : body.get(field);
+        if (n == null || n.isNull()) {
+            return false;
+        }
+        if (!n.isBoolean()) {
+            throw invalid(field, "参数 " + field + " 格式不正确");
+        }
+        return n.booleanValue();
+    }
+
     public Created create(JsonNode body, CurrentPlanner planner) {
         String batchNo = text(body, "batchNo", 16);
         if (batchNo == null) {
@@ -102,7 +114,11 @@ public class ExportService {
         if (status != null && !SuggestionStatus.ALL.contains(status)) {
             throw invalid("status", "状态不正确");
         }
-        SuggestionFilter f = new SuggestionFilter(b.id(), store, keyword, status);
+        boolean reviewNeeded = bool(body, "reviewNeeded");
+        if (reviewNeeded && !batches.latestSuccessful().map(l -> l.id() == b.id()).orElse(false)) {
+            throw invalid("reviewNeeded", "较早的批次没有复核标记");
+        }
+        SuggestionFilter f = new SuggestionFilter(b.id(), store, keyword, status, reviewNeeded ? b.paramVersionNo() : null);
         List<SuggestionDto> rows = suggestions.all(f);
         if (rows.isEmpty()) {
             throw new ApiException(org.springframework.http.HttpStatus.BAD_REQUEST, "EMPTY_RESULT", "当前条件下没有可导出的建议");

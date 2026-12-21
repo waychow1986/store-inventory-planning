@@ -1,15 +1,37 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useBlocker } from 'react-router';
 import { api, ApiError } from '../api/client';
-import type { ImportRecord, ImportResult } from '../api/types';
+import type { ConfirmResult, ImportRecord, ImportResult } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
+import { EffectTiming } from '../components/EffectTiming';
 import { FileCard } from '../components/FileCard';
+import { ImportImpactPreview } from '../components/ImportImpactPreview';
+import { StickyNotice } from '../components/StickyNotice';
 import { formatMinute } from '../lib/format';
+import { IMPORT_CANCELLED_NOTE, IMPORT_CANCELLED_TEXT, IMPORT_PENDING_NOTE, IMPORT_PENDING_TEXT } from '../lib/labels';
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const NOCHANGE = '所有参数保持导入前不变，没有产生新的参数版本，也没有新增修改历史。';
 
-type Phase = 'idle' | 'picked' | 'validating' | 'done' | 'local-error';
+/**
+ * 上传 → 整体校验 → 查看影响 → 确认生效（Feature 002 计划 5.8）。
+ * preview / conflict / estimate-failed 三种画面时导入记录为“未确认，未生效”，离开本页视为取消。
+ */
+type Phase =
+  | 'idle'
+  | 'picked'
+  | 'validating'
+  | 'done'
+  | 'local-error'
+  | 'preview'
+  | 'conflict'
+  | 'estimate-failed'
+  | 'applied'
+  | 'cancelled';
+
+export const LEAVE_MESSAGE = '离开将放弃本次导入，参数不会生效';
+
+const PENDING_PHASES: Phase[] = ['preview', 'conflict', 'estimate-failed'];
 
 function sizeText(bytes: number) {
   return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -23,20 +45,17 @@ function Steps({ phase, result }: { phase: Phase; result: ImportResult | null })
   const s: [string, string][] = [
     ['1 上传文件', ''],
     ['2 整体校验', ''],
-    ['3 一次生效', ''],
+    ['3 查看影响', ''],
+    ['4 确认生效', ''],
   ];
-  if (phase === 'picked' || phase === 'idle') s[0][1] = 'on';
-  else if (phase === 'validating') {
-    s[0][1] = 'done';
-    s[1][1] = 'on';
-  } else if (phase === 'done' && result && result.status !== 'REJECTED') {
-    s[0][1] = 'done';
-    s[1][1] = 'done';
-    s[2][1] = 'done';
-  } else {
-    s[0][1] = 'done';
-    s[1][1] = 'bad';
-  }
+  const set = (...cls: string[]) => cls.forEach((c, i) => (s[i][1] = c));
+  if (phase === 'picked' || phase === 'idle') set('on');
+  else if (phase === 'validating') set('done', 'on');
+  else if (phase === 'preview' || phase === 'estimate-failed') set('done', 'done', 'on');
+  else if (phase === 'conflict' || phase === 'cancelled') set('done', 'done', 'bad');
+  else if (phase === 'applied') set('done', 'done', 'done', 'done');
+  else if (phase === 'done' && result && result.status === 'NO_CHANGE') set('done', 'done');
+  else set('done', 'bad');
   return (
     <div className="steps" aria-label="导入进度">
       {s.map(([t, c], i) => (
@@ -49,7 +68,7 @@ function Steps({ phase, result }: { phase: Phase; result: ImportResult | null })
   );
 }
 
-function RecentTable({ rows }: { rows: ImportRecord[] }) {
+function RecentTable({ rows, currentId }: { rows: ImportRecord[]; currentId: number | null }) {
   return (
     <div className="table-wrap">
       <table className="grid" aria-label="最近导入">
@@ -63,14 +82,14 @@ function RecentTable({ rows }: { rows: ImportRecord[] }) {
         <tbody>
           {rows.map((r) => (
             <tr key={r.id}>
-              <td>
+              <td className="wrap" style={{ minWidth: '5.5em' }}>
                 {formatMinute(r.importedAt)}
                 <div className="small muted">{r.importedByName}</div>
               </td>
-              <td className="wrap" style={{ wordBreak: 'break-all' }}>
+              <td className="wrap" style={{ wordBreak: 'break-all', minWidth: '6em' }}>
                 {r.fileName}
               </td>
-              <td>
+              <td className="wrap">
                 {r.status === 'APPLIED' && (
                   <>
                     <span className="tag green">成功</span> {r.dataRowCount} 行 → v{r.versionAfter}
@@ -85,6 +104,18 @@ function RecentTable({ rows }: { rows: ImportRecord[] }) {
                   <>
                     <span className="tag red">未生效</span>{' '}
                     {r.rejectCode === 'ROW_ERRORS' ? `${r.errorRowCount} 行有错` : rejectShort(r.rejectCode)}
+                  </>
+                )}
+                {r.status === 'PENDING_CONFIRM' && (
+                  <>
+                    <span className="tag gray">{IMPORT_PENDING_TEXT}</span>
+                    <div className="small muted">{r.id === currentId ? '正在查看影响，尚未确认' : IMPORT_PENDING_NOTE}</div>
+                  </>
+                )}
+                {r.status === 'CANCELLED' && (
+                  <>
+                    <span className="tag gray">{IMPORT_CANCELLED_TEXT}</span>
+                    <div className="small muted">{IMPORT_CANCELLED_NOTE}</div>
                   </>
                 )}
               </td>
@@ -129,6 +160,30 @@ export function ImportPage() {
   const [result, setResult] = useState<ImportResult | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
   const [recent, setRecent] = useState<ImportRecord[]>([]);
+  const [applied, setApplied] = useState<ConfirmResult | null>(null);
+  const [appliedNotice, setAppliedNotice] = useState(true);
+  const [conflict, setConflict] = useState<{ previewVersion: number; currentVersion: number } | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const pending = PENDING_PHASES.includes(phase);
+
+  // 离开询问（FR-015、计划 5.8；按产品负责人决定 DC-HT-DLV-20261221-BB2517EB95F2-0002）：
+  // 站内跳转用浏览器自带确认框显示规定文字；关闭、刷新、地址栏跳转由浏览器弹出自带的离开询问。离开不发请求。
+  const blocker = useBlocker(pending);
+  useEffect(() => {
+    if (blocker.state !== 'blocked') return;
+    if (window.confirm(LEAVE_MESSAGE)) blocker.proceed();
+    else blocker.reset();
+  }, [blocker]);
+  useEffect(() => {
+    if (!pending) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = LEAVE_MESSAGE;
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [pending]);
 
   const loadRecent = useCallback(() => {
     api<ImportRecord[]>('/api/param-imports?limit=10')
@@ -142,6 +197,9 @@ export function ImportPage() {
     setFile(null);
     setResult(null);
     setLocalError(null);
+    setApplied(null);
+    setConflict(null);
+    setActionError(null);
     setPhase('idle');
     if (inputRef.current) inputRef.current.value = '';
   }
@@ -175,9 +233,7 @@ export function ImportPage() {
     form.append('file', file);
     try {
       const r = await api<ImportResult>('/api/param-imports', { method: 'POST', body: form });
-      setResult(r);
-      setPhase('done');
-      if (r.status === 'APPLIED') setVersion(r.versionAfter);
+      show(r);
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) return;
       setLocalError(e instanceof ApiError ? e.message : '系统暂时无法完成操作，请稍后重试');
@@ -187,7 +243,88 @@ export function ImportPage() {
     }
   }
 
+  /** 按上传或重新查看影响的结果切换画面。 */
+  function show(r: ImportResult) {
+    setResult(r);
+    setActionError(null);
+    if (r.status === 'PENDING_CONFIRM') {
+      setPhase(r.preview ? 'preview' : 'estimate-failed');
+    } else {
+      setPhase('done');
+    }
+  }
+
+  async function confirmImport() {
+    if (!result?.preview) return;
+    setBusy(true);
+    setActionError(null);
+    try {
+      const c = await api<ConfirmResult>(`/api/param-previews/${encodeURIComponent(result.preview.previewId)}/confirmation`, { method: 'POST' });
+      setApplied(c);
+      setAppliedNotice(true);
+      setVersion(c.versionAfter);
+      setPhase('applied');
+      window.scrollTo(0, 0);
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'PARAM_VERSION_CHANGED') {
+        const b = e.body as { previewVersion?: number; currentVersion?: number };
+        setConflict({ previewVersion: b.previewVersion ?? result.preview.baseVersion, currentVersion: b.currentVersion ?? result.preview.baseVersion });
+        setVersion(b.currentVersion ?? result.preview.baseVersion);
+        setPhase('conflict');
+        window.scrollTo(0, 0);
+      } else if (!(e instanceof ApiError && e.status === 401)) {
+        setActionError(e instanceof ApiError ? e.message : '系统暂时无法完成操作，请稍后重试');
+      }
+    } finally {
+      setBusy(false);
+      loadRecent();
+    }
+  }
+
+  /** 重新查看影响 / 估算失败后重试：同一份已上传文件，不必重新选择（R5）。 */
+  async function rePreview() {
+    if (!result) return;
+    setBusy(true);
+    setActionError(null);
+    try {
+      const r = await api<ImportResult>(`/api/param-imports/${result.id}/impact-preview`, { method: 'POST' });
+      setConflict(null);
+      show(r);
+    } catch (e) {
+      if (!(e instanceof ApiError && e.status === 401)) {
+        setActionError(e instanceof ApiError ? e.message : '系统暂时无法完成操作，请稍后重试');
+      }
+    } finally {
+      setBusy(false);
+      loadRecent();
+    }
+  }
+
+  async function cancelImport() {
+    if (!result) return;
+    setBusy(true);
+    setActionError(null);
+    try {
+      await api<ImportRecord>(`/api/param-imports/${result.id}/cancellation`, { method: 'POST' });
+      setPhase('cancelled');
+    } catch (e) {
+      if (!(e instanceof ApiError && e.status === 401)) {
+        setActionError(e instanceof ApiError ? e.message : '系统暂时无法完成操作，请稍后重试');
+      }
+    } finally {
+      setBusy(false);
+      loadRecent();
+    }
+  }
+
   const showUpload = phase === 'idle' || phase === 'picked';
+  const wide = phase === 'preview' || phase === 'conflict' || phase === 'applied';
+  const pendingInfo = result
+    ? [result.dataRowCount != null ? `${result.dataRowCount} 行数据` : null, `${formatMinute(result.importedAt)} 上传`, result.importedByName]
+        .filter(Boolean)
+        .join(' · ')
+    : '';
+  const baseVersion = result?.preview?.baseVersion ?? result?.versionBefore;
   const fileInfo = file ? sizeText(file.size) : '';
 
   return (
@@ -196,7 +333,7 @@ export function ImportPage() {
         <div>
           <h1>参数导入</h1>
           <div className="muted">
-            上传 Excel（.xlsx）或 CSV 文件批量设置参数。系统先整体校验：全部通过才一次生效；有任何一行出错，所有参数保持导入前不变。
+            上传 Excel（.xlsx）或 CSV 文件批量设置参数。系统先整体校验：全部通过后先显示这次导入的影响，确认后才一次生效；有任何一行出错，所有参数保持导入前不变。
           </div>
         </div>
         <div className="actions">
@@ -205,7 +342,7 @@ export function ImportPage() {
           </Link>
         </div>
       </div>
-      <div className="two-col">
+      <div className={wide ? 'two-col wide-col' : 'two-col'}>
         <div>
           <Steps phase={phase} result={result} />
           {showUpload && (
@@ -248,7 +385,7 @@ export function ImportPage() {
               <FileCard name={file.name} info={fileInfo} />
               <div style={{ marginTop: 14 }} role="status">
                 <span className="spin" />
-                正在整体校验，请稍候……校验完成前参数不会有任何变化。
+                正在整体校验并估算影响，请稍候……参数不会有任何变化。
               </div>
             </div>
           )}
@@ -266,7 +403,118 @@ export function ImportPage() {
 
           {phase === 'done' && result && <ResultView result={result} file={file} onReset={reset} />}
 
-          {(phase === 'local-error' || (phase === 'done' && result?.status === 'REJECTED')) && (
+          {phase === 'preview' && result?.preview && (
+            <ImportImpactPreview
+              preview={result.preview}
+              importedAt={result.importedAt}
+              importedByName={result.importedByName}
+              busy={busy}
+              error={actionError}
+              onConfirm={() => void confirmImport()}
+              onCancel={() => void cancelImport()}
+            />
+          )}
+
+          {phase === 'estimate-failed' && result && (
+            <div className="card">
+              <div className="alert error" role="alert">
+                <b>暂时无法估算这次导入的影响，参数没有生效。</b>文件已通过整体校验。请稍后重试；如果一直失败，请联系系统管理员。离开本页视为取消。
+              </div>
+              <FileCard name={result.fileName} info={pendingInfo} />
+              {actionError && (
+                <div className="alert error" role="alert" style={{ marginTop: 12 }}>
+                  {actionError}
+                </div>
+              )}
+              <div style={{ marginTop: 14, display: 'flex', gap: 8 }}>
+                <button className="btn primary" type="button" disabled={busy} onClick={() => void rePreview()}>
+                  重试
+                </button>
+                <button className="btn" type="button" disabled={busy} onClick={() => void cancelImport()}>
+                  取消导入
+                </button>
+              </div>
+            </div>
+          )}
+
+          {phase === 'conflict' && result && conflict && (
+            <div className="card">
+              <div className="alert error" role="alert">
+                <b>参数已被他人修改，请重新查看影响后再保存。</b>
+                <br />
+                你查看影响时参数版本是 v{conflict.previewVersion}，现在是 v{conflict.currentVersion}。本次导入没有生效：参数、修改历史都没有因为这个文件改变。离开本页视为取消。
+              </div>
+              <FileCard name={result.fileName} info={pendingInfo} />
+              {actionError && (
+                <div className="alert error" role="alert" style={{ marginTop: 12 }}>
+                  {actionError}
+                </div>
+              )}
+              <div style={{ marginTop: 14, display: 'flex', gap: 8 }}>
+                <button className="btn primary" type="button" disabled={busy} onClick={() => void rePreview()}>
+                  重新查看影响
+                </button>
+                <button className="btn" type="button" disabled={busy} onClick={() => void cancelImport()}>
+                  取消导入
+                </button>
+              </div>
+            </div>
+          )}
+
+          {phase === 'applied' && applied && result && (
+            <div className="card">
+              {appliedNotice ? (
+                <StickyNotice onClose={() => setAppliedNotice(false)}>
+                  <b>导入成功，已一次生效。</b>参数版本 v{applied.versionBefore} → <b>v{applied.versionAfter}</b>。
+                  <EffectTiming timing={applied.timing} mode="saved" />
+                </StickyNotice>
+              ) : null}
+              <FileCard name={result.fileName} info={pendingInfo} />
+              <div className="stats" style={{ margin: '16px 0 6px' }}>
+                <div className="s">
+                  <div className="k">文件行数</div>
+                  <div className="v">{applied.importRecord?.dataRowCount}</div>
+                </div>
+                <div className="s">
+                  <div className="k">新建参数</div>
+                  <div className="v">{applied.importRecord?.createdCount}</div>
+                  <div className="small muted">原来缺少参数</div>
+                </div>
+                <div className="s">
+                  <div className="k">修改参数</div>
+                  <div className="v">{applied.importRecord?.updatedCount}</div>
+                </div>
+                <div className="s">
+                  <div className="k">与现值相同</div>
+                  <div className="v">{applied.importRecord?.unchangedCount}</div>
+                  <div className="small muted">不记历史</div>
+                </div>
+              </div>
+              <div className="small" style={{ margin: '8px 0 12px' }}>
+                {applied.revisionCount} 个门店商品的修改历史各新增一条，来源记为“导入：{result.fileName} 第 N 行”，首次用上的批次暂为“尚未被计算批次使用”。
+              </div>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <Link className="btn primary" to="/params">
+                  去计划参数查看
+                </Link>
+                <button className="btn" type="button" onClick={reset}>
+                  再导入一个文件
+                </button>
+              </div>
+            </div>
+          )}
+
+          {phase === 'cancelled' && result && (
+            <div className="card">
+              <div className="alert info" role="status">
+                <b>已取消导入。</b>
+                {NOCHANGE}参数版本仍为 v{baseVersion}。
+              </div>
+              <FileCard name={result.fileName} info={pendingInfo} />
+            </div>
+          )}
+
+          {(phase === 'local-error' || phase === 'cancelled' || (phase === 'done' && result?.status === 'REJECTED')) && (
             <button className="btn primary" type="button" onClick={reset}>
               重新选择文件
             </button>
@@ -277,7 +525,7 @@ export function ImportPage() {
             </button>
           )}
         </div>
-        <div>
+        <div className="side">
           <div className="card">
             <h2>文件格式</h2>
             <div className="small" style={{ lineHeight: 1.9 }}>
@@ -314,7 +562,7 @@ export function ImportPage() {
               </table>
               · 文件中出现的门店商品新增或覆盖参数，没出现的保持不变。
               <br />· 同一门店商品在文件中出现多次算错误。
-              <br />· 导入成功后参数版本加一；已经开始的计算批次仍按它开始时的版本计算。
+              <br />· 校验通过后先显示影响预览，确认导入后参数版本加一；已经开始的计算批次仍按它开始时的版本计算。
             </div>
             <div style={{ marginTop: 10, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <button className="btn sm" type="button" onClick={() => download('/api/param-imports/templates/xlsx')}>
@@ -327,7 +575,7 @@ export function ImportPage() {
           </div>
           <div className="card">
             <h2>最近导入</h2>
-            <RecentTable rows={recent} />
+            <RecentTable rows={recent} currentId={pending && result ? result.id : null} />
           </div>
         </div>
       </div>

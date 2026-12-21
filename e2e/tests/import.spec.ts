@@ -70,6 +70,10 @@ test('AC5：全部通过时一次生效，版本加一，历史来源为导入�
       ['与现值相同', b.moq, b.cycleDays, 'P025', 'S009', b.safetyDays],
     ]);
     await choose(page, '参数调整_e2e.xlsx', file);
+    // Feature 002：校验通过且有改动时先出影响预览，确认导入后才一次生效
+    await expect(page.getByRole('region', { name: '导入影响预览' })).toBeVisible();
+    await expect(page.getByLabel('导入进度')).toContainText('3 查看影响');
+    await page.getByRole('button', { name: '确认导入' }).click();
     await expect(page.getByRole('status').filter({ hasText: '导入成功，已一次生效' })).toContainText(`v${v0} → v${v0 + 1}`);
     expect(await currentVersion(api)).toBe(v0 + 1);
     expect((await getParam(api, 'S009', 'P026')).safetyDays).toBe(na);
@@ -77,6 +81,7 @@ test('AC5：全部通过时一次生效，版本加一，历史来源为导入�
     expect(hist[0]).toMatchObject({ sourceType: 'IMPORT', importFileName: '参数调整_e2e.xlsx', importRowNo: 2, versionNo: v0 + 1, changedByName: PLANNER_A.name });
     const histB = await api.json<any[]>('/api/params/S009/P025/history');
     expect(histB.find((h) => h.versionNo === v0 + 1)).toBeUndefined();
+    await page.getByRole('button', { name: '再导入一个文件' }).click();
     const recent = page.getByRole('table', { name: '最近导入' });
     await expect(recent.locator('tbody tr').first()).toContainText('参数调整_e2e.xlsx');
     await expect(recent.locator('tbody tr').first()).toContainText(`v${v0 + 1}`);
@@ -137,7 +142,8 @@ test('AC-106：两种模板可下载，填好合规数据后能通过校验', as
     expect((ws.getRow(1).values as unknown[]).slice(1)).toEqual(HEADER);
     ws.addRow(['S009', 'P024', p.safetyDays, p.cycleDays, p.moq]);
     await choose(page, '模板填写.xlsx', Buffer.from(await wb.xlsx.writeBuffer()));
-    await expect(page.getByRole('status').filter({ hasText: /没有改动|导入成功/ })).toBeVisible();
+    await expect(page.getByText(/没有改动：|校验全部通过，参数还没有生效/).first()).toBeVisible();
+    if (await page.getByRole('button', { name: '取消导入' }).isVisible()) await page.getByRole('button', { name: '取消导入' }).click();
   } finally {
     await api.dispose();
   }

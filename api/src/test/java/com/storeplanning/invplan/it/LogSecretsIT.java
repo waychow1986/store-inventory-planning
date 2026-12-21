@@ -18,7 +18,7 @@ class LogSecretsIT extends IntegrationTestBase {
     void logsNeverContainPasswordsOrInjectedSecrets(CapturedOutput output) throws Exception {
         HttpTestClient c = planner("it-log-a", "日志计划员");
         c.login("it-log-a", "Wrong-Password-For-Log-Check");
-        c.put("/api/params/S001/P002", Map.of("safetyDays", 61, "cycleDays", 1, "moq", 1));
+        preview(c, "S001", "P002", Map.of("safetyDays", 61, "cycleDays", 1, "moq", 1));
         admin().write("PUT", "/api/admin/planners/it-log-b", Map.of("displayName", "x", "password", "Another-Secret-Pass-1"),
                 Map.of("Authorization", "Bearer not-the-token-value"));
         BatchSupport.awaitNoActive(jdbc);
