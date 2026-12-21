@@ -1,0 +1,19 @@
+# LF-015 第 2 轮重验 · 造数步骤（测试计划员甲，经公开接口；2026-12-21，候选 3c47acd0208e）
+# 1) 最近成功批次 20261221-238（v413），复核条数 0。
+# 2) 选 S005-P001（该批建议 85，待确认），POST /api/suggestions/63484/confirmation 确认（在本脚本的前一次尝试中已确认，故下文状态已是 CONFIRMED）。
+# 3) 单条影响预览 + 确认：安全库存天数 13 -> 14，版本 v413 -> v414；复核条数变为 1。
+# 4) 末尾“视口 ...”三行只记了页面宽度：此次勾选了复选框但没点“查询”，没筛出带标记的行；标记位置量测见 LF-015-r2-ui.log（改用“只看这些”链接）。
+# 5) 还原参数：再次预览 + 确认改回 13（v414 -> v415）。按意图假设 7，改回后该条仍算“修改过”，复核标记保留（与 AC14 的口径一致）。
+# 之前两次尝试中生成的预览未确认、未改动任何数据（确认返回 404，因为取预览编号的字段名写错）。
+登录 e2e-planner-a 成功，到达 /params
+最近成功批次 20261221-238 参数版本 413 reviewCount 0
+列表返回 200 {"items":[{"id":63484,"batchNo":"20261221-238","storeCode":"S005","storeName":"杭州滨江店","productCode":"P001","productName":"纯牛奶 250ml×12","currentStock":67,"forecastFrom":"2026-12-21","forecastTo":"2026-12-27","forecastSum":53,"avgDailyDemand":"7.57","safetyDays":13,"cycleDays":7,"moq":0,"suggestedStock":152,"suggestedQty":85,"moqApplied":false,"adjustedQty":null,"status":"CONFIRMED","confirmedQty":
+选用建议 {"id":63484,"store":"S005","product":"P001","status":"CONFIRMED","qty":85}
+现参数 {"safetyDays":13,"cycleDays":7,"moq":0}
+预览 200 {"changed":true,"currentVersion":413,"item":{"storeCode":"S005","storeName":"杭州滨江店","productCode":"P001","productName":"纯牛奶 250ml×12","missing":false,"safetyDays":13,"cycleDays":7,"moq":0,"lastVersionNo":35,"updatedByName":"测试计划员甲","updatedAt":"2026-12-21T10:45:48+08:00"},"preview":{"previewId":"e82
+确认保存 200 {"previewId":"e825cb9d-33d4-46dd-b628-2fae8a292217","kind":"SINGLE","versionBefore":413,"versionAfter":414,"revisionCount":1,"item":{"storeCode":"S005","storeName":"杭州滨江店","productCode":"P001","produc
+改后 reviewCount 1
+视口 1440: 页面 scrollWidth=1440 innerWidth=1440
+视口 1920: 页面 scrollWidth=1920 innerWidth=1920
+视口 390: 页面 scrollWidth=390 innerWidth=390
+还原参数 200 200
