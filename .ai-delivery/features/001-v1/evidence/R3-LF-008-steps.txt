@@ -1,0 +1,16 @@
+第 3 轮 LF-008 复验步骤（2026-12-21，测试环境 AIDH_SERVICE_WEB_URL，候选提交 8b518a8defee）
+工具：Playwright 1.65.1 + Chromium；临时脚本在仓库外 /tmp/qa3/s/（用完即弃）；账号 e2e-planner-a（口令取自机密，不记录）。
+每种视口（390×844、1440×900）各开一个独立浏览器上下文，依次上传 3 个文件：
+  1. evidence/r2-ac4-errors.xlsx   —— 第 2 轮的复现文件（含原值 7.0000000000000001、TRUE/FALSE、日期等）
+  2. evidence/r3-long-values.csv   —— 更极端的长原值：60 位数字、52 个字母、45 位门店编码、45 位商品编码
+  3. evidence/r3-plain-errors.csv  —— 普通错误（对照）
+步骤：打开 /imports → 选择文件 → 点“开始校验并导入” → 等待红色提示“导入未生效” →
+  量 document.documentElement.scrollWidth、视口外的元素（错误表内部的单元格除外）、每个 .table-wrap 的 clientWidth/scrollWidth、
+  “下载错误清单”按钮与提示框的左右边界；尝试 window.scrollTo(500,0) 看页面能否横向滚动；
+  截取视口图与整页图；把错误表容器横向滚到最右再截图；回到 /imports 读右上角参数版本。
+数值结果见 R3-LF-008-measurements.json；摘要：
+  390  r2-ac4-errors.xlsx   页面 scrollWidth 390 = 视口 390；视口外元素 0；错误表容器 340 宽、内容 475，容器内横向滚动；版本 v71→v71
+  390  r3-long-values.csv   页面 390；视口外元素 0；错误表容器 340、内容 1277；版本不变
+  390  r3-plain-errors.csv  页面 390；视口外元素 0；错误表容器 340、内容 347；版本不变
+  1440 三个文件              页面 1440；视口外元素 0；错误表容器 858（长原值文件内容 1277，容器内滚动）；版本不变
+原型对照：prototype/import.html?state=errors 1440 截图 R3-LF-008-prototype-errors-1440.png。

@@ -1,0 +1,280 @@
+{
+ "R3-LF-008-390-r2_ac4_errors_xlsx": {
+  "scrollWidth": 390,
+  "clientWidth": 390,
+  "bodyScrollWidth": 390,
+  "overflowingOutsideTableWraps": [],
+  "tableWraps": [
+   {
+    "label": "错误清单",
+    "clientW": 340,
+    "scrollW": 475,
+    "right": 365,
+    "overflowX": "auto"
+   },
+   {
+    "label": "最近导入",
+    "clientW": 340,
+    "scrollW": 340,
+    "right": 365,
+    "overflowX": "auto"
+   }
+  ],
+  "downloadBtn": {
+   "left": 265,
+   "right": 365
+  },
+  "alert": {
+   "left": 25,
+   "right": 365,
+   "text": "导入未生效：11 行中有 9 行不合规，共 14 个错误（已全部列出）。所有参数保持导入前不变，没有产生新的参数版本，也没有新增修改历史。请修改文件后重新上传。"
+  },
+  "note": "行号按文件中的行计算，表头为第 1 行。",
+  "scrollXAfterTry": 0,
+  "errWrapScrollLeftAfter": 135,
+  "errRows": [
+   "行号 | 门店编码 | 商品编码 | 出错的列 | 原因",
+   "3 | S001 | P007 | 补货周期 | 必须是整数（允许 1～30 的整数），当前为 TRUE",
+   "3 | S001 | P007 | 最小起订量 | 必须是整数（允许不小于 0 的整数），当前为 FALSE",
+   "4 | S001 | P008 | 安全库存天数 | 必须是整数（允许 0～60 的整数），当前为 2026-01-05",
+   "5 | S999 | P001 | 门店编码 | 门店不存在",
+   "6 | S001 | P999 | 商品编码 | 商品不存在",
+   "7 | S002 | P001 | 安全库存天数 | 需在 0～60 之间（允许 0～60 的整数），当前为 61",
+   "7 | S002 | P001 | 补货周期 | 需在 1～30 之间（允许 1～30 的整数），当前为 0",
+   "7 | S002 | P001 | 最小起订量 | 不能为负数（允许不小于 0 的整数），当前为 -1",
+   "8 | S002 | P002 | 安全库存天数 | 不能为空",
+   "8 | S002 | P002 | 补货周期 | 必须是整数（允许 1～30 的整数），当前为 7.5",
+   "8 | S002 | P002 | 最小起订量 | 必须是整数（允许不小于 0 的整数），当前为 abc",
+   "9 | S002 | P003 | 门店编码 + 商品编码 | 同一门店商品在文件中重复出现（第 9、10 行）",
+   "10 | S002 | P003 | 门店编码 + 商品编码 | 同一门店商品在文件中重复出现（第 9、10 行）",
+   "11 | S002 | P004 | 安全库存天数 | 必须是整数（允许 0～60 的整数），当前为 7.0000000000000001"
+  ],
+  "verBefore": "v71",
+  "verAfter": "v71"
+ },
+ "R3-LF-008-390-r3_long_values_csv": {
+  "scrollWidth": 390,
+  "clientWidth": 390,
+  "bodyScrollWidth": 390,
+  "overflowingOutsideTableWraps": [],
+  "tableWraps": [
+   {
+    "label": "错误清单",
+    "clientW": 340,
+    "scrollW": 1277,
+    "right": 365,
+    "overflowX": "auto"
+   },
+   {
+    "label": "最近导入",
+    "clientW": 340,
+    "scrollW": 340,
+    "right": 365,
+    "overflowX": "auto"
+   }
+  ],
+  "downloadBtn": {
+   "left": 265,
+   "right": 365
+  },
+  "alert": {
+   "left": 25,
+   "right": 365,
+   "text": "导入未生效：6 行中有 6 行不合规，共 6 个错误（已全部列出）。所有参数保持导入前不变，没有产生新的参数版本，也没有新增修改历史。请修改文件后重新上传。"
+  },
+  "note": "行号按文件中的行计算，表头为第 1 行。",
+  "scrollXAfterTry": 0,
+  "errWrapScrollLeftAfter": 937,
+  "errRows": [
+   "行号 | 门店编码 | 商品编码 | 出错的列 | 原因",
+   "2 | S001 | P001 | 安全库存天数 | 必须是整数（允许 0～60 的整数），当前为 7.0000000000000001",
+   "3 | S001 | P002 | 安全库存天数 | 需在 0～60 之间（允许 0～60 的整数），当前为 123456789012345678901234567890123456789012345678901234567890",
+   "4 | S0000000000000000000000000000000000000000001 | P003 | 门店编码 | 门店不存在",
+   "5 | S001 | P0000000000000000000000000000000000000000004 | 商品编码 | 商品不存在",
+   "6 | S001 | P005 | 安全库存天数 | 必须是整数（允许 0～60 的整数），当前为 abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz",
+   "7 | S001 | P006 | 最小起订量 | 不能为负数（允许不小于 0 的整数），当前为 -1"
+  ],
+  "verBefore": "v71",
+  "verAfter": "v71"
+ },
+ "R3-LF-008-390-r3_plain_errors_csv": {
+  "scrollWidth": 390,
+  "clientWidth": 390,
+  "bodyScrollWidth": 390,
+  "overflowingOutsideTableWraps": [],
+  "tableWraps": [
+   {
+    "label": "错误清单",
+    "clientW": 340,
+    "scrollW": 347,
+    "right": 365,
+    "overflowX": "auto"
+   },
+   {
+    "label": "最近导入",
+    "clientW": 340,
+    "scrollW": 340,
+    "right": 365,
+    "overflowX": "auto"
+   }
+  ],
+  "downloadBtn": {
+   "left": 265,
+   "right": 365
+  },
+  "alert": {
+   "left": 25,
+   "right": 365,
+   "text": "导入未生效：2 行中有 2 行不合规，共 2 个错误（已全部列出）。所有参数保持导入前不变，没有产生新的参数版本，也没有新增修改历史。请修改文件后重新上传。"
+  },
+  "note": "行号按文件中的行计算，表头为第 1 行。",
+  "scrollXAfterTry": 0,
+  "errWrapScrollLeftAfter": 7,
+  "errRows": [
+   "行号 | 门店编码 | 商品编码 | 出错的列 | 原因",
+   "2 | S001 | P001 | 安全库存天数 | 需在 0～60 之间（允许 0～60 的整数），当前为 99",
+   "3 | S001 | P002 | 补货周期 | 需在 1～30 之间（允许 1～30 的整数），当前为 0"
+  ],
+  "verBefore": "v71",
+  "verAfter": "v71"
+ },
+ "R3-LF-008-1440-r2_ac4_errors_xlsx": {
+  "scrollWidth": 1440,
+  "clientWidth": 1440,
+  "bodyScrollWidth": 1440,
+  "overflowingOutsideTableWraps": [],
+  "tableWraps": [
+   {
+    "label": "错误清单",
+    "clientW": 858,
+    "scrollW": 858,
+    "right": 961,
+    "overflowX": "auto"
+   },
+   {
+    "label": "最近导入",
+    "clientW": 322,
+    "scrollW": 323,
+    "right": 1337,
+    "overflowX": "auto"
+   }
+  ],
+  "downloadBtn": {
+   "left": 861,
+   "right": 961
+  },
+  "alert": {
+   "left": 103,
+   "right": 961,
+   "text": "导入未生效：11 行中有 9 行不合规，共 14 个错误（已全部列出）。所有参数保持导入前不变，没有产生新的参数版本，也没有新增修改历史。请修改文件后重新上传。"
+  },
+  "note": "行号按文件中的行计算，表头为第 1 行。",
+  "scrollXAfterTry": 0,
+  "errWrapScrollLeftAfter": 0,
+  "errRows": [
+   "行号 | 门店编码 | 商品编码 | 出错的列 | 原因",
+   "3 | S001 | P007 | 补货周期 | 必须是整数（允许 1～30 的整数），当前为 TRUE",
+   "3 | S001 | P007 | 最小起订量 | 必须是整数（允许不小于 0 的整数），当前为 FALSE",
+   "4 | S001 | P008 | 安全库存天数 | 必须是整数（允许 0～60 的整数），当前为 2026-01-05",
+   "5 | S999 | P001 | 门店编码 | 门店不存在",
+   "6 | S001 | P999 | 商品编码 | 商品不存在",
+   "7 | S002 | P001 | 安全库存天数 | 需在 0～60 之间（允许 0～60 的整数），当前为 61",
+   "7 | S002 | P001 | 补货周期 | 需在 1～30 之间（允许 1～30 的整数），当前为 0",
+   "7 | S002 | P001 | 最小起订量 | 不能为负数（允许不小于 0 的整数），当前为 -1",
+   "8 | S002 | P002 | 安全库存天数 | 不能为空",
+   "8 | S002 | P002 | 补货周期 | 必须是整数（允许 1～30 的整数），当前为 7.5",
+   "8 | S002 | P002 | 最小起订量 | 必须是整数（允许不小于 0 的整数），当前为 abc",
+   "9 | S002 | P003 | 门店编码 + 商品编码 | 同一门店商品在文件中重复出现（第 9、10 行）",
+   "10 | S002 | P003 | 门店编码 + 商品编码 | 同一门店商品在文件中重复出现（第 9、10 行）",
+   "11 | S002 | P004 | 安全库存天数 | 必须是整数（允许 0～60 的整数），当前为 7.0000000000000001"
+  ],
+  "verBefore": "v71",
+  "verAfter": "v71"
+ },
+ "R3-LF-008-1440-r3_long_values_csv": {
+  "scrollWidth": 1440,
+  "clientWidth": 1440,
+  "bodyScrollWidth": 1440,
+  "overflowingOutsideTableWraps": [],
+  "tableWraps": [
+   {
+    "label": "错误清单",
+    "clientW": 858,
+    "scrollW": 1277,
+    "right": 961,
+    "overflowX": "auto"
+   },
+   {
+    "label": "最近导入",
+    "clientW": 322,
+    "scrollW": 323,
+    "right": 1337,
+    "overflowX": "auto"
+   }
+  ],
+  "downloadBtn": {
+   "left": 861,
+   "right": 961
+  },
+  "alert": {
+   "left": 103,
+   "right": 961,
+   "text": "导入未生效：6 行中有 6 行不合规，共 6 个错误（已全部列出）。所有参数保持导入前不变，没有产生新的参数版本，也没有新增修改历史。请修改文件后重新上传。"
+  },
+  "note": "行号按文件中的行计算，表头为第 1 行。",
+  "scrollXAfterTry": 0,
+  "errWrapScrollLeftAfter": 419,
+  "errRows": [
+   "行号 | 门店编码 | 商品编码 | 出错的列 | 原因",
+   "2 | S001 | P001 | 安全库存天数 | 必须是整数（允许 0～60 的整数），当前为 7.0000000000000001",
+   "3 | S001 | P002 | 安全库存天数 | 需在 0～60 之间（允许 0～60 的整数），当前为 123456789012345678901234567890123456789012345678901234567890",
+   "4 | S0000000000000000000000000000000000000000001 | P003 | 门店编码 | 门店不存在",
+   "5 | S001 | P0000000000000000000000000000000000000000004 | 商品编码 | 商品不存在",
+   "6 | S001 | P005 | 安全库存天数 | 必须是整数（允许 0～60 的整数），当前为 abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz",
+   "7 | S001 | P006 | 最小起订量 | 不能为负数（允许不小于 0 的整数），当前为 -1"
+  ],
+  "verBefore": "v71",
+  "verAfter": "v71"
+ },
+ "R3-LF-008-1440-r3_plain_errors_csv": {
+  "scrollWidth": 1440,
+  "clientWidth": 1440,
+  "bodyScrollWidth": 1440,
+  "overflowingOutsideTableWraps": [],
+  "tableWraps": [
+   {
+    "label": "错误清单",
+    "clientW": 858,
+    "scrollW": 858,
+    "right": 961,
+    "overflowX": "auto"
+   },
+   {
+    "label": "最近导入",
+    "clientW": 322,
+    "scrollW": 322,
+    "right": 1337,
+    "overflowX": "auto"
+   }
+  ],
+  "downloadBtn": {
+   "left": 861,
+   "right": 961
+  },
+  "alert": {
+   "left": 103,
+   "right": 961,
+   "text": "导入未生效：2 行中有 2 行不合规，共 2 个错误（已全部列出）。所有参数保持导入前不变，没有产生新的参数版本，也没有新增修改历史。请修改文件后重新上传。"
+  },
+  "note": "行号按文件中的行计算，表头为第 1 行。",
+  "scrollXAfterTry": 0,
+  "errWrapScrollLeftAfter": 0,
+  "errRows": [
+   "行号 | 门店编码 | 商品编码 | 出错的列 | 原因",
+   "2 | S001 | P001 | 安全库存天数 | 需在 0～60 之间（允许 0～60 的整数），当前为 99",
+   "3 | S001 | P002 | 补货周期 | 需在 1～30 之间（允许 1～30 的整数），当前为 0"
+  ],
+  "verBefore": "v71",
+  "verAfter": "v71"
+ }
+}
