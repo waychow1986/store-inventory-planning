@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "stepId": "implement",
+  "result": "done",
+  "summary": "修复核验反馈 LF-008：根因是导入页两栏栅格列 1fr 的最小宽度取内容宽度，含长原值的错误表把整列与其滚动容器一并撑宽；改为 minmax(0,1fr) 后错误表在自己的容器内横向滚动。新增 390 宽端到端用例修改前失败（scrollWidth 473>390）、修改后通过；同文件 4 个已有导入用例一并运行通过（共 5 个，5.4 秒）。静态检查与构建通过，单元测试后端 46、前端 8 个通过（约 12 秒），集成测试全量 33 个通过（约 2 分钟，真实开发依赖）；其余既有端到端用例未运行，未在测试环境验证。",
+  "asks": [],
+  "outputs": [
+    "web/src/styles.css",
+    "e2e/tests/import.spec.ts",
+    ".ai-delivery/features/001-v1/reports/implementation.md",
+    ".ai-delivery/features/001-v1/reports/screenshots/LF-008.png",
+    ".ai-delivery/features/001-v1/reports/screenshots/LF-008-m.png"
+  ],
+  "implementation": {
+    "selfDecided": [
+      {
+        "title": "页面上的日期时间固定按业务时区 Asia/Shanghai 用 Intl.DateTimeFormat('zh-CN') 显示，不随浏览器时区变化",
+        "note": "与批次号日期、02:00 定时口径一致；web/src 公用格式化函数"
+      },
+      {
+        "title": "按这类产品的惯例补做手机宽度（390）适配：筛选行改为每项一行、批次下拉不溢出、表格可横向滚动",
+        "note": "原型只定义了桌面宽度布局；截图 LF-001-m、LF-003-m、LF-008-m、LF-013-m；导入错误清单含长原值时也在表格内横向滚动，不撑宽整页"
+      },
+      {
+        "title": "偏离原型：参数导入页用中文“选择文件”按钮替代浏览器原生文件选择控件",
+        "note": "原生控件的按钮文字随浏览器语言变化，中文页面上可能显示英文“Choose File”；接受的文件类型（.xlsx、.csv）与原型相同"
+      },
+      {
+        "title": "导入错误清单中，xlsx 布尔单元格的原值显示为 TRUE/FALSE，日期格式单元格显示为日期文本（如 2026-01-05），原因为“必须是整数”",
+        "note": "ImportParser：按页面上看到的值回显，不显示内部的 1/0 或日期序号"
+      }
+    ],
+    "smokeUpdates": []
+  }
+}

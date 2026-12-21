@@ -1,0 +1,16 @@
+hold on {"status":200,"body":{"held":true}}
+触发 201 {"batchNo":"20261221-22","triggerType":"MANUAL","triggeredByName":"测试计划员甲","status":"QUEUED","startedAt":"2026-12-21T10:35:18+08:00","completedAt":null,"paramVersionNo":23,"missingParamCount":3,"suggestionCount":null,"failureReason":null,"skippedNote":null}
+age 31min {"status":200,"body":{"batchNo":"20261221-22","triggerType":"MANUAL","triggeredByName":"测试计划员甲","status":"RUNNING","startedAt":"2026-12-21T10:04:18+08:00","completedAt":null,"paramVersionNo":23,"missingParamCount":3,"suggestionCount":null,"failureReason":null,"skippedNote":null}}
+判定 28s 后: {"batchNo":"20261221-22","triggerType":"MANUAL","triggeredByName":"测试计划员甲","status":"FAILED","startedAt":"2026-12-21T10:04:18+08:00","completedAt":"2026-12-21T10:35:46+08:00","paramVersionNo":23,"missingParamCount":3,"suggestionCount":null,"failureReason":"计算超时未完成，本批没有产生补货建议，请重新触发计算","skippedNote":null}
+批次页行: 不在第一页
+successful 列表含该批: false
+overview?batchNo=该批 -> {"status":400,"body":{"code":"INVALID_QUERY_PARAM","message":"参数 batchNo：该批次没有补货建议","param":"batchNo"}}
+建议页批次下拉含该批: false 选项数=18 前3=["20261221-21 · 定时 · 2026-12-21 10:34 完成 · 参数 v21（最近）","20261221-19 · 手动 · 2026-12-21 10:34 完成 · 参数 v19","20261221-18 · 手动 · 2026-12-21 10:33 完成 · 参数 v19"]
+hold off {"status":200,"body":{"held":false}}
+释放 20s 后(迟到结果已送回): {"batchNo":"20261221-22","triggerType":"MANUAL","triggeredByName":"测试计划员甲","status":"FAILED","startedAt":"2026-12-21T10:04:18+08:00","completedAt":"2026-12-21T10:35:46+08:00","paramVersionNo":23,"missingParamCount":3,"suggestionCount":null,"failureReason":"计算超时未完成，本批没有产生补货建议，请重新触发计算","skippedNote":null}
+迟到后 suggestions?batchNo -> {"status":400,"body":{"code":"INVALID_QUERY_PARAM","message":"参数 batchNo：该批次没有补货建议","param":"batchNo"}}
+迟到后 successful 含该批: false
+[AC-101-retrigger] 确认框: 手动触发计算 | × | 参数版本 | v23（开始计算时锁定；如果确认前有人保存了新参数，以开始时的最新版本为准） | 参与计算 | 297 个门店商品 | 缺少参数 | 3 个门店商品，不参与计算 · 去设置 | 计算在后台进行，不需要停留在本页面等待。 | 取消 | 开始计算
+[AC-101-retrigger] 点开始计算后 344ms 第一行: 20261221-23 手动 · 测试计划员甲 计算中 2026-12-21 10:37:10 — v23 3 — —
+[AC-101-retrigger] 提示: 已创建批次 20261221-23，正在后台计算。你可以继续其他操作。
+之后手动触发 {"batchNo":"20261221-23","triggerType":"MANUAL","triggeredByName":"测试计划员甲","status":"SUCCEEDED","startedAt":"2026-12-21T10:37:10+08:00","completedAt":"2026-12-21T10:37:10+08:00","paramVersionNo":23,"missingParamCount":3,"suggestionCount":297,"failureReason":null,"skippedNote":null}

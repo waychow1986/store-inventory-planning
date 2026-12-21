@@ -1,0 +1,38 @@
+初始 {"id":5630,"batchNo":"20261221-24","storeCode":"S001","storeName":"上海徐汇店","productCode":"P001","productName":"纯牛奶 250ml×12","currentStock":29,"forecastFrom":"2026-12-21","forecastTo":"2026-12-25","forecastSum":44,"avgDailyDemand":"8.80","safetyDays":11,"cycleDays":5,"moq":48,"suggestedStock":141,"suggestedQty":112,"moqApplied":false,"adjustedQty":null,"status":"PENDING","confirmedQty":null,"confirmedByName":null,"confirmedAt":null}
+调整框: 调整数量 | × | 门店商品 | S001 上海徐汇店 / P001 纯牛奶 250ml×12 | 建议补货量 | 112 | 最小起订量 | 48（参数版本 v29） | 调整后数量 * | 整数；为 0（本次不补货）或不小于最小起订量 48 | 调整后状态为“已调整”，确认前可以再次调整；每次调整都会留下记录。 | 取消 | 保存
+输入 "" -> 弹框开=true 调整数量 | × | 门店商品 | S001 上海徐汇店 / P001 纯牛奶 250ml×12 | 建议补货量 | 112 | 最小起订量 | 48（参数版本 v29） | 调整后数量 * | 整数；为 0（本次不补货）或不小于最小起订量 48 | 请输入调整后数量，未保存 | 调整后状态为“已调整”，确认前可以再次调整；每次调整都会留下记录。 | 取消 | 保存
+输入 "1.5" -> 弹框开=true 调整数量 | × | 门店商品 | S001 上海徐汇店 / P001 纯牛奶 250ml×12 | 建议补货量 | 112 | 最小起订量 | 48（参数版本 v29） | 调整后数量 * | 整数；为 0（本次不补货）或不小于最小起订量 48 | 调整后数量必须是整数，未保存 | 调整后状态为“已调整”，确认前可以再次调整；每次调整都会留下记录。 | 取消 | 保存
+输入 "-1" -> 弹框开=true 调整数量 | × | 门店商品 | S001 上海徐汇店 / P001 纯牛奶 250ml×12 | 建议补货量 | 112 | 最小起订量 | 48（参数版本 v29） | 调整后数量 * | 整数；为 0（本次不补货）或不小于最小起订量 48 | 调整后数量不能为负数，未保存 | 调整后状态为“已调整”，确认前可以再次调整；每次调整都会留下记录。 | 取消 | 保存
+输入 "47" -> 弹框开=true 调整数量 | × | 门店商品 | S001 上海徐汇店 / P001 纯牛奶 250ml×12 | 建议补货量 | 112 | 最小起订量 | 48（参数版本 v29） | 调整后数量 * | 整数；为 0（本次不补货）或不小于最小起订量 48 | 调整后数量需为 0 或不小于最小起订量 48，未保存 | 调整后状态为“已调整”，确认前可以再次调整；每次调整都会留下记录。 | 取消 | 保存
+输入 "abc" -> 弹框开=true 调整数量 | × | 门店商品 | S001 上海徐汇店 / P001 纯牛奶 250ml×12 | 建议补货量 | 112 | 最小起订量 | 48（参数版本 v29） | 调整后数量 * | 整数；为 0（本次不补货）或不小于最小起订量 48 | 调整后数量必须是整数，未保存 | 调整后状态为“已调整”，确认前可以再次调整；每次调整都会留下记录。 | 取消 | 保存
+输入 "112" -> 弹框开=false 数量没有变化，未保存
+无效输入后 {"id":5630,"batchNo":"20261221-24","storeCode":"S001","storeName":"上海徐汇店","productCode":"P001","productName":"纯牛奶 250ml×12","currentStock":29,"forecastFrom":"2026-12-21","forecastTo":"2026-12-25","forecastSum":44,"avgDailyDemand":"8.80","safetyDays":11,"cycleDays":5,"moq":48,"suggestedStock":141,"suggestedQty":112,"moqApplied":false,"adjustedQty":null,"status":"PENDING","confirmedQty":null,"confirmedByName":null,"confirmedAt":null} 记录数 0
+调整为48后行:  S001 上海徐汇店 P001 纯牛奶 250ml×12 29 8.80 11 5 48 141 112 48 已调整 确认 调整 记录
+划线元素: ["112"]
+乙调整为0后行:  S001 上海徐汇店 P001 纯牛奶 250ml×12 29 8.80 11 5 48 141 112 0 已调整 确认 调整 记录
+调整记录: 调整记录 | × | 门店商品 | S001 上海徐汇店 / P001 纯牛奶 250ml×12 | 批次 | 20261221-24（参数 v29） | 建议补货量 | 112 | 状态 | 已调整 | 调整记录 | 修改时间	修改人	改前数量	改后数量 | 2026-12-21 10:43:48	测试计划员乙	48	0 | 2026-12-21 10:43:45	测试计划员甲	112	48
+确认框: 确认补货建议 | × | 门店商品 | S001 上海徐汇店 / P001 纯牛奶 250ml×12 | 确认数量 | 0（调整后，原建议 112） | 确认后不能再调整。确认只标记状态，不会下发采购单或调拨单。 | 取消 | 确认
+确认后行:  S001 上海徐汇店 P001 纯牛奶 250ml×12 29 8.80 11 5 48 141 112 0 已确认 记录 确认/调整按钮数 0/0 勾选框disabled true
+确认后 {"id":5630,"batchNo":"20261221-24","storeCode":"S001","storeName":"上海徐汇店","productCode":"P001","productName":"纯牛奶 250ml×12","currentStock":29,"forecastFrom":"2026-12-21","forecastTo":"2026-12-25","forecastSum":44,"avgDailyDemand":"8.80","safetyDays":11,"cycleDays":5,"moq":48,"suggestedStock":141,"suggestedQty":112,"moqApplied":false,"adjustedQty":0,"status":"CONFIRMED","confirmedQty":0,"confirmedByName":"测试计划员甲","confirmedAt":"2026-12-21T10:43:52+08:00"}
+API 再调整 -> {"status":409,"body":{"code":"SUGGESTION_CONFIRMED","message":"这条建议已确认，不能再调整"}} 再确认 -> {"status":409,"body":{"code":"SUGGESTION_CONFIRMED","message":"这条建议已确认"}}
+确认后记录: 调整记录 | × | 门店商品 | S001 上海徐汇店 / P001 纯牛奶 250ml×12 | 批次 | 20261221-24（参数 v29） | 建议补货量 | 112 | 状态 | 已确认 测试计划员甲 于 2026-12-21 10:43:52 确认，确认数量 0 | 调整记录 | 修改时间	修改人	改前数量	改后数量 | 2026-12-21 10:43:48	测试计划员乙	48	0 | 2026-12-21 10:43:45	测试计划员甲	112	48
+API 调整 1.5 -> {"status":400,"body":{"code":"VALIDATION_FAILED","message":"调整后数量必须是整数","fieldErrors":[{"field":"quantity","code":"NOT_INTEGER","message":"调整后数量必须是整数"}]}}
+API 调整 -1 -> {"status":400,"body":{"code":"VALIDATION_FAILED","message":"调整后数量不能为负数","fieldErrors":[{"field":"quantity","code":"NEGATIVE","message":"调整后数量不能为负数"}]}}
+API 调整 "5" -> {"status":400,"body":{"code":"VALIDATION_FAILED","message":"调整后数量必须是整数","fieldErrors":[{"field":"quantity","code":"NOT_INTEGER","message":"调整后数量必须是整数"}]}}
+API 调整 null -> {"status":400,"body":{"code":"VALIDATION_FAILED","message":"请输入调整后数量","fieldErrors":[{"field":"quantity","code":"REQUIRED","message":"请输入调整后数量"}]}}
+P003 调整200 200
+批量按钮: 批量确认（3）
+批量确认框: 确认补货建议 | × |  | 确认选中的 3 条补货建议？各条按其调整后数量（没有调整的按建议补货量）确认。 |  | 确认后不能再调整。确认只标记状态，不会下发采购单或调拨单。 | 取消 | 确认
+S001-P002 status=CONFIRMED suggestedQty=313 adjustedQty=null confirmedQty=313 by=测试计划员甲
+S001-P003 status=CONFIRMED suggestedQty=195 adjustedQty=200 confirmedQty=200 by=测试计划员甲
+S001-P004 status=CONFIRMED suggestedQty=0 adjustedQty=null confirmedQty=0 by=测试计划员甲
+已确认行勾选框 disabled: true
+全选本页后按钮: 批量确认（26）
+按起订量补足样例 S002-P015
+该行:  S002 上海浦东店 P015 巧克力 黑 100g 42 4.00 10 7 48 68 48 按起订量补足 — 待确认 确认 调整 记录
+甲在旧画面调整: [] 弹框=已关
+甲画面已刷新，无确认按钮
+最终 {"id":5634,"batchNo":"20261221-24","storeCode":"S001","storeName":"上海徐汇店","productCode":"P005","productName":"东北大米 5kg","currentStock":0,"forecastFrom":"2026-12-21","forecastTo":"2026-12-27","forecastSum":67,"avgDailyDemand":"9.57","safetyDays":12,"cycleDays":7,"moq":0,"suggestedStock":182,"suggestedQty":182,"moqApplied":false,"adjustedQty":null,"status":"CONFIRMED","confirmedQty":182,"confirmedByName":"测试计划员乙","confirmedAt":"2026-12-21T10:44:02+08:00"}
+redeliver {"status":202,"body":{}}
+重复送达前后 条数 298->298 完全相同=true 概览前 {"batchNo":"20261221-24","triggerType":"MANUAL","triggeredByName":"测试计划员甲","startedAt":"2026-12-21T10:42:38+08:00","completedAt":"2026-12-21T10:42:38+08:00","paramVersionNo":29,"missingParamCount":2,"suggestionCount":298,"needReplenishCount":272,"pendingCount":293,"adjustedCount":0,"confirmedCount":5} 后 {"batchNo":"20261221-24","triggerType":"MANUAL","triggeredByName":"测试计划员甲","startedAt":"2026-12-21T10:42:38+08:00","completedAt":"2026-12-21T10:42:38+08:00","paramVersionNo":29,"missingParamCount":2,"suggestionCount":298,"needReplenishCount":272,"pendingCount":293,"adjustedCount":0,"confirmedCount":5}
+门店商品唯一: true

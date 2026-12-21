@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>计算批次 - 库存计划系统</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<main>
+  <div class="page-head">
+    <div><h1>计算批次</h1><div class="muted">每天 02:00 自动计算一批，也可以手动触发。每批在开始时锁定当时最新的参数版本，整批按这一版计算；计算过程中修改或导入的参数只影响之后的批次。</div></div>
+    <div style="display:flex;gap:8px"><button class="btn" id="btnRefresh">刷新</button><button class="btn primary" id="btnRun">手动触发计算</button></div>
+  </div>
+  <div id="banner"></div>
+  <div class="card">
+    <div class="filters" style="justify-content:space-between;margin-bottom:10px">
+      <div class="small muted">定时计算：每天 02:00（服务器时间）。同一时间只允许一批在排队或计算中；定时时间到时已有批次在计算，本次定时记为“已跳过”。</div>
+      <div class="small muted" id="auto"></div>
+    </div>
+    <div class="table-wrap"><table class="grid">
+      <thead><tr><th>批次号</th><th>触发方式</th><th>状态</th><th>开始计算时间</th><th>完成时间</th><th>参数版本</th><th class="num">缺少参数</th><th class="num">建议条数</th><th>操作</th></tr></thead>
+      <tbody id="tb"></tbody>
+    </table></div>
+    <div class="pager" id="pg"></div>
+  </div>
+</main>
+
+<div class="mask" id="mask"></div>
+<div class="modal" id="mRun">
+  <div class="mh"><span>手动触发计算</span><button class="x" onclick="closeLayers()">×</button></div>
+  <div class="mb">
+    <div class="kv"><div class="k">参数版本</div><div><b>v38</b>（开始计算时锁定；如果确认前有人保存了新参数，以开始时的最新版本为准）</div>
+      <div class="k">参与计算</div><div>296 个门店商品</div>
+      <div class="k">缺少参数</div><div>4 个门店商品，不参与计算 · <a href="params.html?filter=missing">去设置</a></div></div>
+    <div class="small muted">计算在后台进行，不需要停留在本页面等待。</div>
+  </div>
+  <div class="mf"><span style="flex:1" id="r16"></span><button class="btn" onclick="closeLayers()">取消</button><button class="btn primary" id="btnOk">开始计算</button></div>
+</div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+renderChrome('batches.html');
+$('r16').innerHTML = tbd('R16', '手动触发前弹出确认框，显示将使用的参数版本与缺少参数数量');
+$('auto').innerHTML = '本页每 10 秒自动刷新状态 ' + tbd('R13', '停留在批次页时每 10 秒自动刷新批次状态；其他页面不主动刷新');
+var st = qs('state');
+var list = st === 'empty' ? [] : BATCHES.slice();
+if (st === 'running') list.unshift({ id: '20261220-03', trig: '手动', by: USERS.other, status: '计算中', start: '2026-12-20 15:20:11', end: '', ver: 38, missing: 4, count: null });
+
+function statusTag(b) {
+  var m = { '成功': 'green', '失败': 'red', '已跳过': 'gray', '计算中': 'blue', '排队中': 'purple' };
+  var h = (b.status === '计算中' ? '<span class="tag blue"><span class="spin"></span>计算中</span>' : '<span class="tag ' + m[b.status] + '">' + b.status + '</span>');
+  if (b.note) h += '<div class="small" style="white-space:normal;max-width:260px;color:' + (b.status === '失败' ? '#b42318' : '#6b7280') + '">' + b.note + (b.status === '失败' ? ' ' + tbd('R14', '失败批次显示一句面向计划员的原因（不含技术细节），由计划员重新手动触发；系统不自动重试') : '') + '</div>';
+  return h;
+}
+function render() {
+  if (!list.length) {
+    $('tb').innerHTML = '<tr><td colspan="9"><div class="empty"><div class="icon">◷</div>还没有计算批次。<br><span class="small">系统会在每天 02:00 自动计算；也可以点右上角“手动触发计算”立即计算一批。<br>当前有 4 个门店商品缺少参数，它们不参与计算。</span></div></td></tr>';
+    $('pg').innerHTML = ''; return;
+  }
+  $('tb').innerHTML = list.map(function (b) {
+    var act = b.status === '成功' ? '<a href="suggestions.html?batch=' + b.id + '">查看建议</a>' : '<span class="muted">—</span>';
+    return '<tr' + (b.fresh ? ' class="hl"' : '') + '><td>' + b.id + '</td><td>' + (b.trig === '手动' ? '手动 · ' + b.by : '定时') + '</td><td>' + statusTag(b) + '</td><td>' + b.start + '</td><td>' + (b.end || '—') + '</td><td>' + (b.ver ? 'v' + b.ver : '—') + '</td>' +
+      '<td class="num">' + (b.missing == null ? '—' : (b.missing ? '<span style="color:#b45309">' + b.missing + '</span>' : 0)) + '</td><td class="num">' + (b.count == null ? '—' : b.count) + '</td><td>' + act + '</td></tr>';
+  }).join('');
+  $('pg').innerHTML = pager(list.length + 31, 1, 20, function () { toast('原型：翻页'); });
+  $('pg').firstChild.insertAdjacentHTML('beforeend', ' ' + tbd('R15', '批次记录全部保留，按开始时间倒序分页显示'));
+  var running = list.some(function (b) { return b.status === '计算中' || b.status === '排队中'; });
+  $('banner').innerHTML = running ? '<div class="alert info"><span class="spin"></span>批次 <b>' + list[0].id + '</b> 正在' + list[0].status.replace('中', '') + '（参数版本 v' + list[0].ver + '）。完成前不能再触发新的计算。</div>' : '';
+}
+render();
+
+function isRunning() { return list.some(function (b) { return b.status === '计算中' || b.status === '排队中'; }); }
+$('btnRun').onclick = function () {
+  if (isRunning()) { toast('<b>已有批次在计算</b>，请等它完成后再触发。没有新建批次。', 'error', 4500); return; }
+  openLayer('mRun');
+};
+$('btnOk').onclick = function () {
+  closeLayers();
+  var b = { id: st === 'empty' ? '20261220-01' : '20261220-03', trig: '手动', by: USERS.me, status: '排队中', start: '2026-12-20 15:40:02', end: '', ver: 38, missing: 4, count: null, fresh: true };
+  list.unshift(b); render();
+  toast('已创建批次 ' + b.id + '，正在后台计算。你可以继续其他操作。', 'success');
+  setTimeout(function () { b.status = '计算中'; render(); }, 2000);
+  setTimeout(function () { b.status = '成功'; b.end = '2026-12-20 15:41:36'; b.count = 296; render(); toast('批次 ' + b.id + ' 计算成功，<a href="suggestions.html">查看补货建议</a>', 'success', 6000); }, 9000);
+};
+$('btnRefresh').onclick = function () { render(); toast('已刷新'); };
+$('mask').onclick = closeLayers;
+</script>
+</body>
+</html>

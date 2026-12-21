@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "stepId": "ai-review",
+  "result": "done",
+  "summary": "代码审查（复审）：上一轮 7 个阻断问题都已解决，各有在实现改坏时会失败的测试；本轮的修复与核验反馈 LF-008 的修改没有引入新的阻断问题，通过。",
+  "asks": [],
+  "outputs": [],
+  "review": {
+    "mode": "final",
+    "conclusion": "结论：通过，没有阻断问题。\n\n复审范围：上一轮的 7 个阻断问题，以及之后两次实现会话改动的文件（修复会话的 26 个文件、核验反馈 LF-008 修改的样式与导入端到端用例）。未改动、上一轮也没有问题的内容没有重看。\n\n逐条核对：\n1. 登录回跳可被带到外站：已解决。LoginPage.tsx 的 safeReturnTo 拒绝含反斜杠和控制字符的值，并按当前源解析，要求解析后仍是同源。format.test.ts 覆盖了反斜杠、制表符、换行三种写法，auth.spec.ts 新增两条站外回跳用例；去掉这层检查，这两类测试都会失败。\n2. 整数校验漏洞：已解决。导入时，布尔单元格按 TRUE/FALSE、日期格式单元格按日期文本交给校验，判为“必须是整数”。请求体中的小数改按 BigDecimal 读取，无法换算时返回字段错误；前端对会丢精度的小数改为原样提交。证明测试：ImportParserTest.booleanAndDateCellsAreNotIntegers、ParamRulesTest.hugeAndHighPrecisionNumbersAreFieldErrors、QuantityParseTest，以及 ParamIT 与 SuggestionIT 经 HTTP 的断言（含版本号与历史不变）。这一点关系到验收标准 AC2、AC4、AC15。\n3. 分页偏移量溢出导致 500：已解决。偏移量改为 long 计算。QueryParamsTest 与 BatchIT.veryLargePageReturnsEmptyPage 对批次、参数、建议三个列表断言返回 200 和空页。\n4. 缺少机读接口契约：已解决。已补上 openapi.yaml 与“GET /api/openapi.yaml”（需登录）。OpenApiContractTest 把文档与代码中的全部接口逐一比对，AuthSessionIT 证明未登录返回 401。\n5. AC16 的 1 小时有效期没有测试：已解决。ExportIT 断言有效期为生成时刻加 60 分钟、生成时刻为服务端当前时间、生成后未过期且能下载，失效后返回 410“下载链接已失效”。新增的 ExportWorkbookTest 覆盖导出单元格内容。\n6. AC9 各列没有断言：已解决。batches.spec.ts 逐列断言触发方式、状态、开始和完成时间（按 Asia/Shanghai 精确到秒，独立于页面代码计算）、参数版本、缺少参数数量与建议条数。BatchIT 断言接口时间与数据库一致，缺少参数数量等于当时缺少参数的门店商品数。\n7. BatchIT 放宽断言：已解决。计算中导入参数恢复为断言 200 且状态为“已生效”。\n\n本轮新增改动：导入页两栏布局的列宽改为 minmax(0, 1fr)，只影响导入页；新增的手机宽度用例地址取自环境变量，可重复执行，断言参数版本不变。实现报告写明了新增用例与修改理由，并补列了截图 LF-008-m。整数校验修复中的自定事项（错误清单中布尔与日期单元格的原值显示）已列进自定事项。没有改动持续集成、部署声明或冒烟用例。",
+    "items": [],
+    "findings": [
+      {
+        "ownerStep": "implement",
+        "title": "接口契约文件放在静态资源目录，api 服务本身会在根路径免登录提供它",
+        "text": "openapi.yaml 放在 static/ 目录，Spring 的静态资源处理会在 api 服务的“/openapi.yaml”路径免登录返回同一份文件。登录检查只管“/api/”开头的路径。nginx 只把“/api/”转发给 api，api 服务也不对外，所以从外部访问不到，不影响计划中“需登录”的要求。如果以后 api 改为直接对外，这里就成了免登录入口。建议把文件移出 static/，例如放到 contract/ 目录，再由 OpenApiController 读取。",
+        "blocking": false,
+        "severity": "observation"
+      }
+    ]
+  }
+}

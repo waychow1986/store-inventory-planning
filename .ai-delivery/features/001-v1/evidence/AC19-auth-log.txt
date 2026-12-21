@@ -1,0 +1,22 @@
+未登录打开 /params -> /login?returnTo=%2Fparams
+未登录打开 /imports -> /login?returnTo=%2Fimports
+未登录打开 /batches -> /login?returnTo=%2Fbatches
+未登录打开 /suggestions -> /login?returnTo=%2Fsuggestions
+未登录打开 /exports/00000000-0000-0000-0000-000000000000 -> /login?returnTo=%2Fexports%2F00000000-0000-0000-0000-000000000000
+未登录 GET /api/params -> 401 {"code":"UNAUTHENTICATED","message":"请先登录"}
+空账号密码提示: 请输入账号和密码
+错误密码提示: 账号或密码错误，请重新输入
+密码框 type=password
+不存在账号提示: 账号或密码错误，请重新输入
+第6次错误登录 b -> 401 {"code":"INVALID_CREDENTIALS","message":"账号或密码错误，请重新输入"}
+页面文本含联系管理员: true
+页面含 注册/找回: false
+登录后 URL: /suggestions
+6次失败后 b 正确登录 URL: /params
+退出后 URL: /login
+退出后打开 /batches -> /login?returnTo=%2Fbatches alert=none
+退出后 /api/auth/me -> 401 {"code":"UNAUTHENTICATED","message":"请先登录"}
+session/expire IDLE -> 200
+过期后点补货建议 -> /login?reason=expired&returnTo=%2Fsuggestions alert=登录已过期，请重新登录。登录后回到你刚才打开的页面。
+过期重新登录后 URL: /suggestions
+390 横向滚动: false

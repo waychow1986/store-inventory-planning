@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "stepId": "coding-plan",
+  "result": "done",
+  "summary": "写出编码计划 plan.md（回退方式、12 步文件与顺序、字段级 REST/RabbitMQ/PowerJob 契约与 MySQL 数据模型、参数版本与幂等计算机制、可测性约定与测试环境造数入口、开发者命令、风险 R-1～R-11 与待验证假设 H-1～H-5、自定做法 D-1～D-16、拆分建议），以及依赖声明 docs/dependencies.json（mysql、redis、rabbitmq、minio、powerjob 及应用机密）、五个探测脚本、部署声明 docs/deployment.json 与开发者命令 runtime/deployment.json；主要风险是 PowerJob server 需反向连到 api 内嵌 worker 端口，已给出后备做法。",
+  "asks": [],
+  "outputs": [
+    ".ai-delivery/features/001-v1/plan.md",
+    ".ai-delivery/features/001-v1/runtime/deployment.json",
+    "docs/dependencies.json",
+    "docs/deployment.json",
+    "scripts/probes/mysql.sh",
+    "scripts/probes/redis.sh",
+    "scripts/probes/rabbitmq.sh",
+    "scripts/probes/minio.sh",
+    "scripts/probes/powerjob.sh"
+  ],
+  "narrowings": [
+    "FR-012、FR-074（商品按编码或名称包含查找）：查找输入限 1～64 个字符，超出按查询参数不合要求返回 400；规格未给上限，限长是为满足组织约定“每个查询参数写明允许的取值”，商品编码与名称都远短于 64 字符。",
+    "FR-080（批量确认，含全选本页）：一次批量确认最多 200 条，与列表每页最多 200 条一致，“全选本页”不受影响；限上限是为验证输入（宪章“安全与隐私”）。"
+  ]
+}

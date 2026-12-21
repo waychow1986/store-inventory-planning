@@ -1,0 +1,6 @@
+template-filled.xlsx -> ["当前参数版本 v26","导入成功，已一次生效。参数版本 v25 → v26。之后开始的计算批次使用 v26。",""] alert=[]
+template-filled.csv -> ["当前参数版本 v27","导入成功，已一次生效。参数版本 v26 → v27。之后开始的计算批次使用 v27。",""] alert=[]
+S006/P003 历史[0] {"changedAt":"2026-12-21T10:42:11+08:00","changedByName":"测试计划员甲","sourceType":"IMPORT","importFileName":"template-filled.xlsx","importRowNo":2,"versionNo":26,"before":{"safetyDays":3,"cycleDays":14,"moq":12},"after":{"safetyDays":4,"cycleDays":14,"moq":12}}
+S006/P004 历史[0] {"changedAt":"2026-12-21T10:42:14+08:00","changedByName":"测试计划员甲","sourceType":"IMPORT","importFileName":"template-filled.csv","importRowNo":2,"versionNo":27,"before":{"safetyDays":6,"cycleDays":7,"moq":48},"after":{"safetyDays":7,"cycleDays":7,"moq":48}}
+恢复 S006-P003 200
+恢复 S006-P004 200

@@ -1,0 +1,56 @@
+# 由 /start.sh 在容器启动时以 envsubst 生成；API_UPSTREAM 取自 AIDH_SERVICE_API_URL（去掉末尾斜杠）。
+map $http_x_forwarded_proto $invplan_fwd_proto {
+    default $http_x_forwarded_proto;
+    ''      $scheme;
+}
+
+server {
+    listen 8080;
+    server_name _;
+    root /usr/share/nginx/html;
+    server_tokens off;
+    client_max_body_size 12m;
+
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 'ok';
+    }
+
+    # 导入：超过 12 MB 时在此拒绝，返回与后端同格式、同提示的 JSON 错误体（不写导入记录，见实现报告）。
+    location = /api/param-imports {
+        client_max_body_size 12m;
+        error_page 413 = @import_too_large;
+        proxy_pass ${API_UPSTREAM};
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $invplan_fwd_proto;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_read_timeout 180s;
+        proxy_request_buffering on;
+    }
+
+    location @import_too_large {
+        default_type application/json;
+        return 413 '{"code":"TOO_LARGE","message":"文件超过上限：文件大小不能超过 10 MB","limit":{"name":"文件大小","max":"10 MB"}}';
+    }
+
+    location /api/ {
+        proxy_pass ${API_UPSTREAM};
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $invplan_fwd_proto;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_read_timeout 180s;
+    }
+
+    location /assets/ {
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        try_files $uri =404;
+    }
+
+    location / {
+        add_header Cache-Control "no-cache";
+        try_files $uri /index.html;
+    }
+}

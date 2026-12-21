@@ -1,0 +1,2 @@
+unauth openapi 401
+auth openapi 200 application/yaml;charset=UTF-8 first line openapi: 3.0.3 paths count 35

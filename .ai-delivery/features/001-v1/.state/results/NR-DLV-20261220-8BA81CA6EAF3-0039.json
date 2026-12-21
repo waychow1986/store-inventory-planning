@@ -1,0 +1,148 @@
+{
+  "schemaVersion": 1,
+  "stepId": "ai-review",
+  "result": "done",
+  "summary": "代码审查（首次）：主链路（参数版本锁定、单批互斥、计算公式、结果幂等写入、超时、导入一次生效、建议确认与导出）实现与编码计划一致；发现 7 个阻断问题（登录回跳开放重定向、整数校验漏洞、分页溢出 500、机读接口契约缺失、三处测试证明不足或放宽断言），退回实现。",
+  "asks": [],
+  "outputs": [],
+  "review": {
+    "mode": "final",
+    "conclusion": "结论：退回实现，共 7 个阻断问题，其余为观察项。\n\n核对情况：批次与计算链路读代码未见缺陷——批次创建在触发锁内锁定参数版本、active_slot 唯一索引兜底单批互斥、计算按锁定版本从修订记录还原（Redis 缓存按版本不可变）、公式用整数运算向上取整、结果消费者锁批次行且只在“计算中”时写入（重复送达与超时后迟到的结果都被丢弃，已有确认与调整不被改写）、计算出错立即失败、超时判定的时间全部由应用按 UTC 传入。参数单条保存与导入的锁顺序一致、导入全有或全无、版本只加一、无改动不记历史；登录、CSRF、2 小时无操作过期（自动刷新不计）、带 Cookie 但会话不存在判为过期、管理员与造数入口令牌常量时间比较、查询参数校验与不回显原值都符合计划；凭据都从注入的环境变量读取；导出与列表共用同一查询，状态中文、无手机号邮箱列；页面日期用 Intl.DateTimeFormat，没有引入日期库；部署声明 api 带 27777 附加端口，端到端用例地址取自环境变量、自造自清、命令写在 functionalTests。实现报告列出了 19 屏截图，页面与流程齐全。\n\n验收标准与测试：AC1～AC8、AC10～AC15、AC17～AC21 都有在实现改坏时会失败的测试（参数与导入的端到端与集成测试、CalculatorTest 覆盖取整与起订量边界、calculation.spec.ts 的 AC12 与 AC13、batches.spec.ts 的 AC7 与 AC18、suggestions.spec.ts 等）。AC9 的开始时间、完成时间与缺少参数数量在页面上没有断言；AC16 的“1 小时”有效期没有任何测试断言；BatchIT 的 batchUsesVersionLockedAtStart 把导入结果放宽为 200 或 503 都算通过。以上三处阻断。\n\n阻断问题：登录后回跳地址可被构造为跳往外站；导入 .xlsx 的 TRUE/FALSE 单元格被当作 1/0 保存、单条保存的超大或高精度小数绕过整数校验或得到 500；分页参数取极大值时得到 500；编码计划接口契约中的机读文档 GET /api/openapi.yaml 没有实现，实现报告也没有写明。",
+    "items": [],
+    "findings": [
+      {
+        "ownerStep": "implement",
+        "title": "登录成功后的回跳地址可被构造成跳往外部网站",
+        "text": "web/src/pages/LoginPage.tsx 第 6～9 行的 safeReturnTo 只排除不以“/”开头、以“//”开头和“/login”开头的值。触发条件：有人把链接 /login?returnTo=%2F%5Cevil.example（即“/\\evil.example”）或 returnTo=%2F%09%2Fevil.example 发给计划员，计划员正常登录。可观察的后果：浏览器把反斜杠当作斜杠、并忽略制表符，地址被解析成 //evil.example；pushState 拒绝跨源地址后，react-router 的浏览器历史会改用 window.location.assign，计划员在登录成功后被带到外部网站（可用于仿冒页面钓鱼）。编码计划 5.7 要求“只接受以 / 开头的站内路径”。修复：拒绝含反斜杠和控制字符的值，或用 new URL(raw, location.origin) 解析后要求源不变；现有测试 format.test.ts 只覆盖了“//evil.example.com”，需补上这两种写法。",
+        "blocking": true,
+        "severity": "high",
+        "category": "security",
+        "proof": "LoginPage.tsx:6-9 safeReturnTo；:33 navigate(safeReturnTo(params.get('returnTo')))。输入 '/\\evil.example' 满足 startsWith('/') 且不以 '//' 开头，原样返回。"
+      },
+      {
+        "ownerStep": "implement",
+        "title": "参数的整数校验有漏洞：Excel 布尔单元格被当作 1/0 保存，超大或高精度小数绕过校验或得到 500",
+        "text": "AC2、AC4 要求“不是整数”时不保存、并指出字段；编码计划 3.4 写明布尔值与小数判为 NOT_INTEGER，导入与单条保存口径相同。触发条件与后果：① 导入的 .xlsx 中补货周期或最小起订量填 TRUE/FALSE（布尔单元格）——ImportParser.cellText 对非数字单元格取原始值，fastexcel 中布尔单元格原始值为“1”/“0”，这一行通过校验并以 1 或 0 生效，计划员看不到任何错误；② 单条保存提交 {\"safetyDays\": 1e400, …}——Jackson 按 double 解析为无穷大，ParamService 第 41～42 行 decimalValue() 抛出未捕获的异常，返回 500“系统暂时无法完成操作”，而不是字段错误；③ 提交 7.0000000000000001 会因 double 精度被当作 7 保存（前端 format.ts 的 toJsonNumber 用 Number() 转换，同样丢失精度）。修复：导入对布尔、日期格式的单元格判 NOT_INTEGER；单条保存按 BigDecimal 解析（或启用 USE_BIG_DECIMAL_FOR_FLOATS）并对解析异常返回字段错误；补相应单元测试。",
+        "blocking": true,
+        "severity": "high",
+        "category": "functional-defect",
+        "proof": "api/.../paramimport/ImportParser.java:125-130 default 分支返回 cell.getRawValue()；api/.../param/ParamService.java:41-42 n.isNumber() 后直接 n.decimalValue()；application.yml 未配置 USE_BIG_DECIMAL_FOR_FLOATS。"
+      },
+      {
+        "ownerStep": "implement",
+        "title": "分页参数 page 取很大的值时得到 500，而不是正常结果或指明参数的 400",
+        "text": "common/QueryParams.java 第 109 行允许 page 取到 Integer.MAX_VALUE，第 115～116 行 offset() 用 int 计算 (page − 1) × size。触发条件：GET /api/batches?page=10737420&size=200（/api/params、/api/suggestions 相同）。可观察的后果：偏移量溢出为负数，MySQL 拒绝 OFFSET 负值，接口返回 500 INTERNAL_ERROR 并写 ERROR 日志；按编码计划 3.1 这是合法取值，应返回空页，若认为超范围则应返回 400 并指明参数 page（组织约定）。部署声明的错误日志规则会因此误报。修复：偏移量用 long 计算，或给 page 设上限并返回 400。",
+        "blocking": true,
+        "severity": "high",
+        "category": "functional-defect",
+        "proof": "QueryParams.java:109 optInt(\"page\", 1, Integer.MAX_VALUE, …)；:115-116 return (page - 1) * size；BatchRepository.java:134 LIMIT ? OFFSET ?。"
+      },
+      {
+        "ownerStep": "implement",
+        "title": "编码计划接口契约中的机读文档 GET /api/openapi.yaml 没有实现，实现报告也没有写明",
+        "text": "编码计划第 3 节写明“实现时同时在 api/src/main/resources/static/openapi.yaml（与本节一致）留一份机读版本，经 GET /api/openapi.yaml（需登录）可读”。仓库中没有任何 openapi 文件。触发条件：已登录后请求 GET /api/openapi.yaml。可观察的后果：返回 404，接口契约的机读版本不存在；实现报告“偏离计划的说明”中没有提到这一点。这是接口契约的偏离，按规则阻断。修复：补上与计划第 3 节一致的 openapi.yaml，或在实现报告中写明并说明理由。",
+        "blocking": true,
+        "severity": "high",
+        "category": "requirement-gap",
+        "proof": "Glob **/openapi* 在仓库中无结果；api/src/main/resources 下只有 application.yml 与 db/migration。"
+      },
+      {
+        "ownerStep": "implement",
+        "title": "AC16 的“下载链接 1 小时有效”没有任何测试证明",
+        "text": "AC16 要求 1 小时内能下载、超过 1 小时失效。现有测试（export.spec.ts、ExportIT）都是用造数入口或直接改数据库把 expires_at 设为过去来验证失效页与 410，没有任何断言检查生成时 expiresAt 等于生成时刻加 1 小时、或 1 小时内仍可下载。把实现中的有效期改成 5 分钟或 24 小时，所有测试仍然通过。需要补的断言：导出接口返回的 expiresAt − createdAt 等于 60 分钟（集成测试或端到端均可），并在未过期时能下载。另外编码计划第 8 节列出的“导出单元格内容”单元测试没有实现（导出内容已由 export.spec.ts 与页面比对证明，这一项只需在实现报告中说明或补上）。",
+        "blocking": true,
+        "severity": "high",
+        "category": "test-evidence",
+        "proof": "在 e2e/tests、api/src/test、web/src 的测试中检索 expiresAt/expires，只有 ExportIT.java:65 直接写库把 expires_at 设为 1 秒前。"
+      },
+      {
+        "ownerStep": "implement",
+        "title": "AC9 的开始计算时间、完成时间与缺少参数数量在批次列表上没有断言",
+        "text": "AC9 要求批次列表每一批显示状态、开始计算时间、完成时间、触发方式、所用参数版本号和缺少参数的门店商品数量。batches.spec.ts 的“AC8、AC9”用例（第 44～69 行）只断言了批次号、“手动”、“成功”、参数版本和建议条数；BatchIT 只断言 completedAt 不为空。把批次页的开始时间、完成时间或缺少参数列去掉（或显示错的值），没有测试会失败。需要补的断言：该批在列表中的开始时间、完成时间与接口返回值按页面格式一致，缺少参数数量等于接口的 missingParamCount。",
+        "blocking": true,
+        "severity": "high",
+        "category": "test-evidence",
+        "proof": "e2e/tests/batches.spec.ts:58-67 只有 batchNo、'手动'、'成功'、v{paramVersionNo}、suggestionCount 的断言。"
+      },
+      {
+        "ownerStep": "implement",
+        "title": "集成测试为适应对象存储不可达而放宽断言：计算中导入参数返回 503 也算通过",
+        "text": "BatchIT.batchUsesVersionLockedAtStart 第 133～135 行，对“计算中批量导入参数”的结果断言为 isIn(200, 503)，也没有检查导入状态为“已生效”。实现报告写明开发环境的 MinIO 间歇不可达，这是为让测试在依赖失败时也能通过而放宽的断言。后果：导入在这条路径上实际没有生效时，测试仍然通过，它对 AC12 的“批量导入后该批仍按锁定版本计算”什么也没证明（AC12 目前只由端到端 calculation.spec.ts 证明）。修复：恢复为断言 200 且导入状态为 APPLIED；依赖不可达应表现为测试失败，而不是被当作通过。",
+        "blocking": true,
+        "severity": "high",
+        "category": "test-evidence",
+        "proof": "api/src/test/java/com/storeplanning/invplan/it/BatchIT.java:133-135 .isIn(200, 503)；implementation.md 第 27、31 行说明 MinIO 间歇不可达。"
+      },
+      {
+        "ownerStep": "implement",
+        "title": "确认或调整与新批次成功之间有很小的竞争窗口，较早批次可能在刚变为“较早”时仍被确认",
+        "text": "SuggestionService 第 53～55 行判断“是否最近成功批次”用的是不加锁的普通读，结果消费者把新批次置为成功时也不锁任何共享行。触发条件：新批次正在写入结果的同一时刻，计划员点确认或调整。后果：旧批次上新增一条确认或调整记录，与“只有最近一个成功批次可以操作”（R18）不符。窗口为毫秒级，确认不下发任何单据，因此记为观察项；可在确认、调整与结果写入之间加一把共享锁消除。",
+        "blocking": false,
+        "severity": "observation"
+      },
+      {
+        "ownerStep": "implement",
+        "title": "补货建议页快速切换筛选时，较早发出的请求可能覆盖较新的结果",
+        "text": "SuggestionsPage.tsx 第 62～92 行的加载没有取消或请求序号。快速先后查询两个门店、且第一个响应后到时，表格显示前一个门店的数据，而导出按地址栏中的后一个条件生成，导出内容与页面不一致。属于偶发的界面竞争，建议用请求序号或 AbortController。",
+        "blocking": false,
+        "severity": "observation"
+      },
+      {
+        "ownerStep": "implement",
+        "title": "在最后一页批量确认后页面变空，提示“没有符合条件的建议”且翻页器消失",
+        "text": "按“待确认”筛选并在最后一页批量确认全部后，重新加载同一页得到 0 条而总数仍大于 0，页面显示没有符合条件的建议，翻页器因只在有数据时显示而消失（SuggestionsPage.tsx 第 425～439 行）。建议在当前页为空且总数大于 0 时回到最后一个有数据的页。",
+        "blocking": false,
+        "severity": "observation"
+      },
+      {
+        "ownerStep": "implement",
+        "title": "过滤器链中的异常不使用统一错误体",
+        "text": "没有自定义 ErrorController。Redis 不可用时 SessionAuthFilter 取会话抛出的异常、以及防火墙拒绝的地址，都返回 Spring Boot 默认的 /error 体（没有 code、message），与计划 3.1“所有 4xx/5xx 用统一错误体、依赖不可用返回 503”不完全一致；前端会显示通用提示。",
+        "blocking": false,
+        "severity": "observation"
+      },
+      {
+        "ownerStep": "implement",
+        "title": "导入时先把整个文件读入内存，再判断类型与 10 MB 上限",
+        "text": "ImportController 第 35 行先 file.getBytes()，ImportService 第 63～68 行才判断扩展名与大小；计划 3.5 第 1 条写“这两项在读文件内容之前判断”。结果相同，只多占最多 12 MB 内存。",
+        "blocking": false,
+        "severity": "observation"
+      },
+      {
+        "ownerStep": "implement",
+        "title": "导入重复行的原因文字与计划写法略有不同",
+        "text": "ImportValidator 第 69～71 行写“同一门店商品在文件中重复出现（第 7、8 行）”，计划 3.5 第 4 条为“与第 a、b 行重复”（列出的是其他重复行）。意思可理解，不影响 AC4。",
+        "blocking": false,
+        "severity": "observation"
+      },
+      {
+        "ownerStep": "implement",
+        "title": "导出下载页在跳转瞬间过期或会话失效时显示原始 JSON",
+        "text": "ExportDownloadPage.tsx 第 14～17 行读到未过期后直接让浏览器跳到文件地址；若恰在此刻到期或会话过期，浏览器显示接口的 410/401 原始 JSON，而不是失效页或登录页。窗口极小。",
+        "blocking": false,
+        "severity": "observation"
+      },
+      {
+        "ownerStep": "implement",
+        "title": "测试的几处薄弱点",
+        "text": "① calculation.spec.ts 第 47～50 行按起订量补足的样本可能不存在时被过滤掉，补足规则只由 CalculatorTest 证明；② 手算比对取的是建议上自带的参数与预测起始日，而不是批次锁定版本的参数；③ AC13、AC-102 的端到端与集成测试用固定等待（2～5 秒）而不确认重复或迟到消息已被消费；④ LogSecretsIT 第 30 行把以 ACCESS_KEY 结尾的变量排除在泄露检查之外；⑤ 计划第 8 节列出的批次号、版本还原单元测试没有实现（行为已由集成测试覆盖）；⑥ 部分端到端断言用绝对值（版本号 v0+1、第一行批次），与计划 R-6“断言用相对值”不完全一致，在与冒烟用例同时执行时可能不稳定。",
+        "blocking": false,
+        "severity": "observation"
+      },
+      {
+        "ownerStep": "implement",
+        "title": "配置与日志的几处加固建议",
+        "text": "① application.yml 中 RabbitMQ 用户名缺省为 guest、MySQL/RabbitMQ 地址缺省为 localhost，缺变量时不会启动失败；JDBC 串带 allowPublicKeyRetrieval=true 且未启用 TLS；② GlobalExceptionHandler 第 60 行记录完整异常，数据库异常信息中可能带业务值，宪章要求不记录客户内容，建议只记异常类型；③ 造数与管理员入口在未启用时，因请求体或查询参数校验先于 404 判断，可能返回 400/405，暴露路径存在（令牌校验仍有效）；④ nginx 对页面未设置防嵌套的响应头。",
+        "blocking": false,
+        "severity": "observation"
+      },
+      {
+        "ownerStep": "implement",
+        "title": "缺少参数的门店商品在参数页无法打开修改历史",
+        "text": "ParamsPage.tsx 第 233～245 行对缺少参数的行只显示“设置参数”。正常运行中设了参数后不能回到缺少参数（R6），只有测试造数入口能造成这种状态，影响很小。",
+        "blocking": false,
+        "severity": "observation"
+      }
+    ]
+  }
+}

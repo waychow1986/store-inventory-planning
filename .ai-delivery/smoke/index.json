@@ -1,0 +1,20 @@
+{
+  "schemaVersion" : 2,
+  "cases" : [ {
+    "id" : "SMK-001",
+    "title" : "计算主链路（参数 → 计算 → 建议）",
+    "command" : "cd e2e && npm ci && npx playwright test tests/calculation.spec.ts",
+    "source" : {
+      "deliveryId" : "DLV-20261220-8BA81CA6EAF3"
+    },
+    "lastSeconds" : null
+  }, {
+    "id" : "SMK-002",
+    "title" : "补货建议确认与调整",
+    "command" : "cd e2e && npm ci && npx playwright test tests/suggestions.spec.ts",
+    "source" : {
+      "deliveryId" : "DLV-20261220-8BA81CA6EAF3"
+    },
+    "lastSeconds" : null
+  } ]
+}

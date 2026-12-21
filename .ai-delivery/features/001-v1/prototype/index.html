@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>登录 - 库存计划系统</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<div class="login-wrap">
+  <form class="login-card" id="f" action="params.html" method="get">
+    <h1>库存计划系统</h1>
+    <div class="sub">计划员登录（账号由管理员预置）</div>
+    <div id="msg"></div>
+    <div class="field"><label>账号</label><input type="text" id="u" value="zhangmin" autocomplete="off"></div>
+    <div class="field"><label>密码</label><input type="password" id="p" value="********"></div>
+    <button class="btn primary" type="submit">登录</button>
+    <div class="small muted" style="margin-top:14px;text-align:center">忘记密码或没有账号，请联系系统管理员 <span id="r3"></span></div>
+  </form>
+</div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+renderChrome(null);
+$('r3').innerHTML = tbd('R3', '不提供自助找回密码与注册，提示联系管理员');
+var st = qs('state');
+if (st === 'error') {
+  $('msg').innerHTML = '<div class="alert error">账号或密码错误，请重新输入 ' + tbd('R1', '登录失败统一提示“账号或密码错误”，不区分账号不存在还是密码错；不做失败次数锁定') + '</div>';
+  $('p').value = ''; $('p').classList.add('err');
+}
+if (st === 'expired') {
+  $('msg').innerHTML = '<div class="alert warn">登录已过期，请重新登录。登录后回到你刚才打开的页面。 ' + tbd('R2', '连续 2 小时没有操作后登录过期，需要重新登录') + '</div>';
+}
+$('f').onsubmit = function (e) { if (!$('u').value || !$('p').value) { e.preventDefault(); $('msg').innerHTML = '<div class="alert error">请输入账号和密码</div>'; } };
+if (!st) $('proto').classList.add('open');
+</script>
+</body>
+</html>

@@ -1,0 +1,3 @@
+模板 xlsx: 参数导入模板.xlsx 3743 bytes
+模板 csv: 参数导入模板.csv 78 bytes
+csv 模板内容(hex前3)=efbbbf 文本="﻿门店编码,商品编码,安全库存天数,补货周期,最小起订量\r\n"
