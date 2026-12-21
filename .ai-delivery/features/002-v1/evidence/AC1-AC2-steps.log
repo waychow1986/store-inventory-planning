@@ -1,0 +1,12 @@
+== AC1/AC2/AC6/AC16/LF-001..004 单条预览 S005-P023，改为 6/10/24（现值 4/7/24）
+操作前状态 {"meVersion":275,"summaryVersion":275,"configured":296,"missing":4,"param":{"s":4,"c":7,"m":24,"missing":false,"lastVersionNo":1},"historyCount":0,"latestBatch":"20261221-168","overviewCounts":{"pending":295,"adjusted":0,"confirmed":1,"review":0},"suggestion":{"qty":39,"stock":286,"status":"PENDING","adj":null,"conf":null},"batches":[["20261221-168","SUCCEEDED",275,296],["20261221-167","SUCCEEDED",275,296],["20261221-166","SUCCEEDED",275,296]]}
+1. 打开 S005-P023 编辑框，填 6/10/24
+2. 点“下一步：查看影响”，出现预览对话框
+3. 预览显示期间状态 {"meVersion":275,"summaryVersion":275,"configured":296,"missing":4,"param":{"s":4,"c":7,"m":24,"missing":false,"lastVersionNo":1},"historyCount":0,"latestBatch":"20261221-168","overviewCounts":{"pending":295,"adjusted":0,"confirmed":1,"review":0},"suggestion":{"qty":39,"stock":286,"status":"PENDING","adj":null,"conf":null},"batches":[["20261221-168","SUCCEEDED",275,296],["20261221-167","SUCCEEDED",275,296],["20261221-166","SUCCEEDED",275,296]]}
+预览期间顶栏 库存计划系统 计划参数 参数导入 计算批次 补货建议 当前参数版本 v275 测试计划员甲（计划员） 退出
+4. 点“返回修改”，编辑框中的值 6 10 24
+5. 再次提交，重新出现预览
+6. 点“取消”
+取消后页面提示 计划参数 | 按门店、商品维护安全库存天数、补货周期和最小起订量。提交后先查看这次修改的影响，确认后才保存；每次保存成功，参数整体形成一个新版本，之后新建的计算批次使用新版本。 | 批量导入 | 当前参数版本 | v275 | 2026-12-21 19:58:47 · 测试计划员甲 · 单条保存 | 门店商品 | 300 | 10 个门店的预置数据 | 已设参数 | 296 | 缺少参数 | 4 | 查看 不参与计算 | 门店 | 全部门店 | S001 上海徐汇店 | S002 上海浦东店 | S003 上海静安店 | S004 杭州西湖店 | S005 杭州滨江店 | S006 南京新街口店 | S007 苏州园区店 | S008 宁波鄞州店 | S009 无锡梁溪店 | S010 合肥蜀山店 | 商品 | 参数状态 | 全部 | 已设参数 | 缺少参数 | 查询 | 重置 | 门店	商品	安全库存天数	补货周期（天）	最小起订量	最后修改人	最后修改时间	操作 | S005 杭州滨江店	P023 垃圾袋 3卷	4	
+取消后顶栏 库存计划系统 计划参数 参数导入 计算批次 补货建议 当前参数版本 v275 测试计划员甲（计划员） 退出
+7. 取消后状态 {"meVersion":275,"summaryVersion":275,"configured":296,"missing":4,"param":{"s":4,"c":7,"m":24,"missing":false,"lastVersionNo":1},"historyCount":0,"latestBatch":"20261221-168","overviewCounts":{"pending":295,"adjusted":0,"confirmed":1,"review":0},"suggestion":{"qty":39,"stock":286,"status":"PENDING","adj":null,"conf":null},"batches":[["20261221-168","SUCCEEDED",275,296],["20261221-167","SUCCEEDED",275,296],["20261221-166","SUCCEEDED",275,296]]}

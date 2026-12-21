@@ -1,0 +1,13 @@
+== AC3/AC6(导入)/LF-010/LF-011 上传 参数导入_核验A.csv（63 行：S007、S008 各 30 行安全库存天数 +1，其中 S008-P009 原缺少参数新建 5/7/12；S009 3 行与现值相同）；上传前版本 284
+预期：修改 59、新建 1、相同 3；对比批次 20261221-174 会变化 57（新增参与计算 1）、数量不变 3、合计改前 20844 → 改后 22805（+1961）、已确认 1；门店 S007(30)、S008(30)；商品 P001～P030 各 2
+上传按钮 ["开始校验并导入"]
+步骤条 1 上传文件 › 2 整体校验 › 3 查看影响 › 4 确认生效
+涉及的门店 S007 苏州园区店 · 30 S008 宁波鄞州店 · 30
+涉及的商品 P001 纯牛奶 250ml×12 · 2 P002 酸奶 原味 1kg · 2 P003 全麦吐司 400g · 2 P004 鸡蛋 30枚 · 2 P005 东北大米 5kg · 2 P006 花生油 5L · 2 P007 生抽酱油 500ml · 2 P008 挂面 1kg · 2 P009 速冻水饺 1kg · 2 P010 矿泉水 550ml×24 · 2 P011 橙汁 1L · 2 P012 可乐 330ml×6 · 2 P013 薯片 原味 135g · 2 P014 苏打饼干 400g · 2 P015 巧克力 黑 100g · 2 P016 抽纸 3层×10包 · 2 P017 洗衣液 2kg · 2 P018 洗洁精 1.5kg · 2 P019 牙膏 120g · 2 P020 洗发水 750ml · 2 P021 沐浴露 750ml · 2 P022 卫生巾 日用 10片 · 2 P023 垃圾袋 3卷 · 2 P024 保鲜膜 30m · 2 P025 电池 5号×4 · 2 P026 咖啡 速溶 30条 · 2 P027 绿茶 250g · 2 P028 燕麦片 1kg · 2 P029 蜂蜜 500g · 2 P030 坚果礼盒 750g · 2
+预览显示时：参数版本 284 导入记录 [166,"参数导入_核验A.csv","PENDING_CONFIRM",null]
+预览显示时 S007-P001 参数 [4,7,48]
+明细接口第 1 页（甲本人） 404 
+明细接口第 2 页（甲本人） 404 
+明细条数 0 与推算不一致的条数 60 [["缺",{"store":"S007","prod":"P001","before":125,"after":142,"diff":17,"changed":true,"status":"PENDING"}],["缺",{"store":"S007","prod":"P002","before":903,"after":957,"diff":54,"changed":true,"status":"PENDING"}],["缺",{"store":"S007","prod":"P003","before":300,"after":322,"diff":22,"changed":true,"status":"PENDING"}],["缺",{"store":"S007","prod":"P004","before":760,"after":797,"diff":37,"changed":true,"status":"PENDING"}],["缺",{"store":"S007","prod":"P005","before":88,"after":108,"diff":20,"changed":true,"status":"PENDING"}]]
+排序（门店、商品升序） true
+预览汇总 {"updated":59,"created":1,"unchanged":3,"dataRows":63,"impact":{"changedCount":57,"newlyIncludedCount":1,"unchangedQtyCount":3,"qtyBeforeTotal":20844,"qtyAfterTotal":22805,"qtyDiffTotal":1961,"confirmedCount":1},"compare":{"batchNo":"20261221-174","paramVersionNo":283,"calcDate":"2026-12-21"},"stores":[{"code":"S007","name":"苏州园区店","count":30},{"code":"S008","name":"宁波鄞州店","count":30}]}

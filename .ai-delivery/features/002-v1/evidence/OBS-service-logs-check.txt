@@ -1,0 +1,7 @@
+检查时间：2026-12-21T12:25:18Z；status.json：{"status":"ok","readAt":"2026-12-21T12:25:14.089311178Z","reason":null,"logsReadAt":"2026-12-21T12:25:14.089311178Z","lines":3581,"droppedOldest":0,"pending":false,"refreshSeconds":30,"gaps":[]}
+在 logs.jsonl（3581 行）中搜索本次核验用的文件名“核验”、参数字段名 safetyDays、测试令牌头名、password：
+命中行数：0
+api 服务与预览、导入相关的日志示例（只记条数）：
+  导入校验通过，等待确认：修改 1，新建 0，相同 0
+  已生成导入影响预览，1 条
+  导入校验通过，等待确认：修改 1，新建 0，相同 0

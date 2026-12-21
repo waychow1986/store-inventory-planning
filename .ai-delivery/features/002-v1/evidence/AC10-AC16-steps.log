@@ -1,0 +1,6 @@
+== AC10/AC11/AC12/AC16 保存 v276 后在计算批次页手动触发第一个新批次
+按钮: 手动触发计算
+确认框: 手动触发计算 | × | 参数版本 | v276（开始计算时锁定；如果确认前有人保存了新参数，以开始时的最新版本为准） | 参与计算 | 296 个门店商品 | 缺少参数 | 4 个门店商品，不参与计算 · 去设置 | 计算在后台进行，不需要停留在本页面等待。 | 取消 | 开始计算
+新批次 {"batchNo":"20261221-169","triggerType":"MANUAL","triggeredByName":"测试计划员甲","status":"SUCCEEDED","startedAt":"2026-12-21T20:03:38+08:00","completedAt":"2026-12-21T20:03:38+08:00","paramVersionNo":276,"missingParamCount":4,"suggestionCount":296,"failureReason":null,"skippedNote":null}
+新批次中 S005-P023 建议 {"currentStock":247,"forecastFrom":"2026-12-21","safety":6,"cycle":10,"suggestedStock":424,"qty":177}
+P023 修改历史 API [{"changedAt":"2026-12-21T20:03:10+08:00","changedByName":"测试计划员甲","sourceType":"SINGLE","importFileName":null,"importRowNo":null,"versionNo":276,"before":{"safetyDays":4,"cycleDays":7,"moq":24},"after":{"safetyDays":6,"cycleDays":10,"moq":24},"firstUse":{"kind":"USED","batchNo":"20261221-169","batchStatus":"SUCCEEDED"}}]

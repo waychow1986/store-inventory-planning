@@ -1,0 +1,190 @@
+{
+ "pages": [
+  {
+   "page": 1,
+   "status": 200,
+   "total": 60,
+   "count": 50
+  },
+  {
+   "page": 2,
+   "status": 200,
+   "total": 60,
+   "count": 10
+  }
+ ],
+ "itemCount": 60,
+ "mismatches": [],
+ "sortedOk": true,
+ "changedCount": 57,
+ "sample": [
+  {
+   "storeCode": "S007",
+   "storeName": "苏州园区店",
+   "productCode": "P001",
+   "productName": "纯牛奶 250ml×12",
+   "rowNo": 2,
+   "before": {
+    "safetyDays": 4,
+    "cycleDays": 7,
+    "moq": 48
+   },
+   "after": {
+    "safetyDays": 5,
+    "cycleDays": 7,
+    "moq": 48
+   },
+   "inBatch": true,
+   "batchParams": {
+    "safetyDays": 4,
+    "cycleDays": 7,
+    "moq": 48
+   },
+   "currentStock": 66,
+   "suggestedStockBefore": 191,
+   "suggestedStockAfter": 208,
+   "qtyBefore": 125,
+   "qtyAfter": 142,
+   "qtyDiff": 17,
+   "qtyChanged": true,
+   "suggestionStatus": "PENDING"
+  },
+  {
+   "storeCode": "S007",
+   "storeName": "苏州园区店",
+   "productCode": "P030",
+   "productName": "坚果礼盒 750g",
+   "rowNo": 31,
+   "before": {
+    "safetyDays": 4,
+    "cycleDays": 7,
+    "moq": 0
+   },
+   "after": {
+    "safetyDays": 5,
+    "cycleDays": 7,
+    "moq": 0
+   },
+   "inBatch": true,
+   "batchParams": {
+    "safetyDays": 4,
+    "cycleDays": 7,
+    "moq": 0
+   },
+   "currentStock": 327,
+   "suggestedStockBefore": 590,
+   "suggestedStockAfter": 643,
+   "qtyBefore": 263,
+   "qtyAfter": 316,
+   "qtyDiff": 53,
+   "qtyChanged": true,
+   "suggestionStatus": "CONFIRMED"
+  },
+  {
+   "storeCode": "S008",
+   "storeName": "宁波鄞州店",
+   "productCode": "P009",
+   "productName": "速冻水饺 1kg",
+   "rowNo": 40,
+   "before": null,
+   "after": {
+    "safetyDays": 5,
+    "cycleDays": 7,
+    "moq": 12
+   },
+   "inBatch": false,
+   "batchParams": null,
+   "currentStock": 431,
+   "suggestedStockBefore": null,
+   "suggestedStockAfter": 366,
+   "qtyBefore": null,
+   "qtyAfter": 0,
+   "qtyDiff": null,
+   "qtyChanged": true,
+   "suggestionStatus": null
+  }
+ ],
+ "q:storeCode=S008": {
+  "status": 200,
+  "total": 30,
+  "count": 30,
+  "stores": [
+   "S008"
+  ],
+  "allChanged": false
+ },
+ "q:changedOnly=true": {
+  "status": 200,
+  "total": 57,
+  "count": 50,
+  "stores": [
+   "S007",
+   "S008"
+  ],
+  "allChanged": true
+ },
+ "q:storeCode=S008&changedOnly=true": {
+  "status": 200,
+  "total": 28,
+  "count": 28,
+  "stores": [
+   "S008"
+  ],
+  "allChanged": true
+ },
+ "q:storeCode=S001": {
+  "status": 200,
+  "total": 0,
+  "count": 0,
+  "stores": [],
+  "allChanged": true
+ },
+ "q:storeCode=": {
+  "status": 400,
+  "body": {
+   "code": "INVALID_QUERY_PARAM",
+   "message": "参数 storeCode：不能为空",
+   "param": "storeCode"
+  }
+ },
+ "q:storeCode=S999": {
+  "status": 400,
+  "body": {
+   "code": "INVALID_QUERY_PARAM",
+   "message": "参数 storeCode：门店不存在",
+   "param": "storeCode"
+  }
+ },
+ "q:changedOnly=yes": {
+  "status": 400,
+  "body": {
+   "code": "INVALID_QUERY_PARAM",
+   "message": "参数 changedOnly：取值不在允许的范围内（false、true）",
+   "param": "changedOnly"
+  }
+ },
+ "q:changedOnly=true&changedOnly=false": {
+  "status": 400,
+  "body": {
+   "code": "INVALID_QUERY_PARAM",
+   "message": "参数 changedOnly：只能出现一次",
+   "param": "changedOnly"
+  }
+ },
+ "q:foo=1": {
+  "status": 400,
+  "body": {
+   "code": "INVALID_QUERY_PARAM",
+   "message": "参数 foo：不支持的参数",
+   "param": "foo"
+  }
+ },
+ "q:size=0": {
+  "status": 400,
+  "body": {
+   "code": "INVALID_QUERY_PARAM",
+   "message": "参数 size：必须是 1～200 的整数",
+   "param": "size"
+  }
+ }
+}

@@ -1,0 +1,15 @@
+== 手机宽 390：AC6(新增参与计算)/LF-004(估算中)，S005-P022（缺少参数）设 5/7/12，只预览不确认
+操作前 {"meVersion":278,"summaryVersion":278,"configured":296,"missing":4,"param":{"s":null,"c":null,"m":null,"missing":true,"lastVersionNo":null},"historyCount":0,"latestBatch":"20261221-170","overviewCounts":{"pending":296,"adjusted":0,"confirmed":0,"review":0},"batches":[["20261221-170","SUCCEEDED",278,296],["20261221-169","SUCCEEDED",276,296],["20261221-168","SUCCEEDED",275,296]]}
+对话框标题 设置参数（新建）
+×
+估算中画面 保存前确认：这次修改的影响 | × | 正在按最近一次已完成批次估算影响……参数还没有保存。 | 返回修改 | 取消 | 确认保存
+估算中“确认保存”存在 1 disabled=true
+页面 scrollWidth/innerWidth [390,390]
+取消后 {"meVersion":278,"summaryVersion":278,"configured":296,"missing":4,"param":{"s":null,"c":null,"m":null,"missing":true,"lastVersionNo":null},"historyCount":0,"latestBatch":"20261221-170","overviewCounts":{"pending":296,"adjusted":0,"confirmed":0,"review":0},"batches":[["20261221-170","SUCCEEDED",278,296],["20261221-169","SUCCEEDED",276,296],["20261221-168","SUCCEEDED",275,296]]}
+== AC5(单条)：S005-P024 三项与现值相同（4/14/12）提交
+预览对话框数量 0
+页面提示 没有改动，未保存。参数版本不变。
+== ERR-1：S005-P024 安全库存天数填 61、补货周期填 0
+预览对话框数量 0
+编辑框文字 编辑参数 | × | 门店 | S005 杭州滨江店 | 商品 | P024 保鲜膜 30m | 保存不成功，请修改标红的字段。参数保持原值。 | 安全库存天数 * | 0～60 的整数 | 安全库存天数需在 0～60 之间（允许 0～60 的整数） | 补货周期（天） * | 1～30 的整数 | 补货周期需在 1～30 之间（允许 1～30 的整数） | 最小起订量 * | 不小于 0 的整数 | 提交后先显示这次修改的影响，此时还没有保存。 | 取消 | 下一步：查看影响
+之后状态 {"meVersion":278,"summaryVersion":278,"configured":296,"missing":4,"param":{"s":4,"c":14,"m":12,"missing":false,"lastVersionNo":1},"historyCount":0,"latestBatch":"20261221-170","overviewCounts":{"pending":296,"adjusted":0,"confirmed":0,"review":0},"suggestion":{"qty":264,"stock":444,"status":"PENDING","adj":null,"conf":null},"batches":[["20261221-170","SUCCEEDED",278,296],["20261221-169","SUCCEEDED",276,296],["20261221-168","SUCCEEDED",275,296]]}

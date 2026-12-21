@@ -1,0 +1,17 @@
+== AC-108 乙不能确认或取消甲的预览（S005-P026 5/3/12 → 6/3/12）
+甲预览 200 baseVersion 288
+乙 POST /api/param-previews/{甲的预览}/confirmation 404 {"code":"PREVIEW_NOT_FOUND","message":"影响预览不存在或已失效"}
+乙 POST /api/param-previews/{甲的预览}/cancellation 404 {"code":"PREVIEW_NOT_FOUND","message":"影响预览不存在或已失效"}
+乙 GET /api/param-previews/{甲的预览}/items 404 {"code":"PREVIEW_NOT_FOUND","message":"影响预览不存在或已失效"}
+乙尝试后：版本 288 (前 288 ) P026 历史条数 0 (前 0 )
+甲的另一会话确认 404 {"code":"PREVIEW_NOT_FOUND","message":"影响预览不存在或已失效"}
+== AC-107 甲在原会话对同一份预览同时发出两次确认
+确认 1 200 {"vb":288,"va":289,"dup":true}
+确认 2 200 {"vb":288,"va":289,"dup":false}
+之后第 3 次确认 200 {"vb":288,"va":289,"dup":true}
+版本 289 (前 288 ) P026 历史条数 1 (前 0 )
+已确认后再取消 409 {"code":"PREVIEW_CONFIRMED","message":"这份影响预览已确认保存，不能取消"}
+== AC-107（导入）同一份导入预览同时两次确认
+上传 200 PENDING_CONFIRM revisionCount 3
+确认 1 200 290 true 确认 2 200 290 false
+版本 289 → 290 历史条数 [0,0,0] → [1,1,1]

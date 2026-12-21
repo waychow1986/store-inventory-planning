@@ -1,0 +1,29 @@
+== AC-102 导入预览显示时离开导入页；开始版本 297 S009-P004 [4,7,24]
+1. 站内跳转：点顶栏“计划参数”，选“取消”（留在本页）
+浏览器对话框 confirm "离开将放弃本次导入，参数不会生效" → dismiss
+   当前地址 /imports 预览仍在 true
+2. 刷新页面，选“留在本页”
+浏览器对话框 beforeunload "" → dismiss
+   reload 被拦下： page.reload: Timeout 5000ms exceeded.
+   预览仍在 true
+3. 站内跳转：点顶栏“计划参数”，选“确定”（离开）
+浏览器对话框 confirm "离开将放弃本次导入，参数不会生效" → accept
+   当前地址 /params
+   导入记录 离开_核验.csv PENDING_CONFIRM 版本 297 S009-P004 [4,7,24]
+   最近导入第一行 2026-12-21 20:23 测试计划员甲 离开_核验.csv 未确认，未生效 看完影响预览后没有确认就离开了页面，视为取消
+4. 再上传，刷新页面选“离开”（浏览器自带离开询问）
+浏览器对话框 beforeunload "" → accept
+   导入记录 179 PENDING_CONFIRM 版本 297 S009-P004 [4,7,24]
+5. 再上传，浏览器后退到站内上一页，选“确定”
+浏览器对话框 beforeunload "" → accept
+   当前地址 /params
+6. 再上传，关闭标签页（runBeforeUnload）
+浏览器对话框 beforeunload "" → accept
+   最近 4 条导入记录 [[181,"离开_核验.csv","PENDING_CONFIRM"],[180,"离开_核验.csv","PENDING_CONFIRM"],[179,"离开_核验.csv","PENDING_CONFIRM"],[178,"离开_核验.csv","PENDING_CONFIRM"]]
+   版本 297 S009-P004 [4,7,24]
+对话框汇总 [{"type":"confirm","message":"离开将放弃本次导入，参数不会生效"},{"type":"beforeunload","message":""},{"type":"confirm","message":"离开将放弃本次导入，参数不会生效"},{"type":"beforeunload","message":""},{"type":"beforeunload","message":""},{"type":"beforeunload","message":""}]
+5'. 从计划参数页经顶栏进入参数导入（站内跳转），上传后点浏览器“后退”
+浏览器对话框 confirm "离开将放弃本次导入，参数不会生效" → dismiss
+   选“取消”后地址 /imports 预览仍在 true
+浏览器对话框 confirm "离开将放弃本次导入，参数不会生效" → accept
+   选“确定”后地址 /params 最新导入记录 "PENDING_CONFIRM"
