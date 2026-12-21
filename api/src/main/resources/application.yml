@@ -1,0 +1,95 @@
+spring:
+  application:
+    name: invplan-api
+  main:
+    banner-mode: off
+  threads:
+    virtual:
+      enabled: false
+  datasource:
+    url: jdbc:mysql://${AIDH_DEP_MYSQL_ADDRESS:localhost:3306}/${AIDH_DEP_MYSQL_DATABASE:inventory_planning}?connectionTimeZone=UTC&preserveInstants=true&forceConnectionTimeZoneToSession=false&characterEncoding=utf8&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true
+    username: ${AIDH_DEP_MYSQL_USERNAME:}
+    password: ${AIDH_DEP_MYSQL_PASSWORD:}
+    hikari:
+      maximum-pool-size: 12
+  flyway:
+    locations: classpath:db/migration
+    clean-disabled: true
+  rabbitmq:
+    addresses: ${AIDH_DEP_RABBITMQ_ADDRESS:localhost:5672}
+    virtual-host: ${AIDH_DEP_RABBITMQ_VHOST:/}
+    username: ${AIDH_DEP_RABBITMQ_USERNAME:guest}
+    password: ${AIDH_DEP_RABBITMQ_PASSWORD:}
+    listener:
+      simple:
+        acknowledge-mode: manual
+        concurrency: 1
+        max-concurrency: 1
+        prefetch: 1
+        default-requeue-rejected: false
+  session:
+    timeout: 125m
+    redis:
+      namespace: "invplan:session"
+  servlet:
+    multipart:
+      max-file-size: 12MB
+      max-request-size: 12MB
+  jackson:
+    default-property-inclusion: always
+    serialization:
+      write-dates-as-timestamps: false
+
+server:
+  port: 8080
+  forward-headers-strategy: framework
+  shutdown: graceful
+  error:
+    whitelabel:
+      enabled: false
+  tomcat:
+    max-swallow-size: 13MB
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+  health:
+    defaults:
+      enabled: true
+
+logging:
+  structured:
+    format:
+      console: logstash
+  level:
+    root: INFO
+    tech.powerjob: WARN
+    org.apache.kafka: WARN
+
+invplan:
+  timezone: ${AIDH_CONFIG_APP_TIMEZONE:Asia/Shanghai}
+  admin-token: ${AIDH_SECRET_ADMIN_API_TOKEN:}
+  test-support-token: ${AIDH_SECRET_TEST_SUPPORT_TOKEN:}
+  calc-timeout-minutes: 30
+  session-idle-minutes: 120
+  export-ttl-minutes: 60
+  minio:
+    address: ${AIDH_DEP_MINIO_ADDRESS:localhost:9000}
+    bucket: ${AIDH_DEP_MINIO_BUCKET:inventory-planning}
+    access-key: ${AIDH_DEP_MINIO_ACCESS_KEY:}
+    secret-key: ${AIDH_DEP_MINIO_SECRET_KEY:}
+  powerjob:
+    enabled: true
+    address: ${AIDH_DEP_POWERJOB_ADDRESS:}
+    admin-username: ${AIDH_DEP_POWERJOB_ADMIN_USERNAME:}
+    admin-password: ${AIDH_DEP_POWERJOB_ADMIN_PASSWORD:}
+    app-name: inventory-planning
+    app-password: ${AIDH_SECRET_POWERJOB_APP_PASSWORD:}
+    job-name: daily-inventory-plan
+    cron: ${AIDH_CONFIG_CALC_SCHEDULE_CRON:0 0 2 * * ?}
+    worker-port: 27777
