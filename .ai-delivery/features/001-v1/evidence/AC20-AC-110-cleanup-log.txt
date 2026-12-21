@@ -1,0 +1,20 @@
+门店数 10 ["S001","S002","S003","S004","S005","S006","S007","S008","S009","S010"]
+门店商品 300 商品数 30
+每店商品数 {"S001":30,"S002":30,"S003":30,"S004":30,"S005":30,"S006":30,"S007":30,"S008":30,"S009":30,"S010":30}
+首个批次 20261221-01: {"batchNo":"20261221-01","triggerType":"SCHEDULED","triggeredByName":null,"status":"SUCCEEDED","startedAt":"2026-12-21T10:18:39+08:00","completedAt":"2026-12-21T10:18:40+08:00","paramVersionNo":1,"missingParamCount":4,"suggestionCount":296,"failureReason":null,"skippedNote":null}
+S001/P001 库存 29 预测天数 30 首末 2026-12-21~2027-01-19
+S010/P030 库存 49 预测天数 30 首末 2026-12-21~2027-01-19
+S005/P022 库存 221 预测天数 30 首末 2026-12-21~2027-01-19
+页面源码含密码A: false
+390 params 横向滚动: false
+390 imports 横向滚动: false
+清理 S010-P030 {"status":200,"body":{"versionAfter":30}}
+清理 S003-P017 {"status":200,"body":{"versionAfter":31}}
+恢复 S004-P001 200
+恢复 S004-P002 200
+恢复 S004-P003 200
+恢复 S005-P001 200
+恢复 S005-P002 200
+恢复 S009-P029 200
+calc-hold off {"status":200,"body":{"held":false}}
+清理后 summary {"currentVersion":{"versionNo":37,"createdAt":"2026-12-21T10:45:48+08:00","createdByName":"测试计划员甲","sourceType":"SINGLE","sourceSummary":"S009 无锡梁溪店 / P029 蜂蜜 500g"},"totalCount":300,"configuredCount":296,"missingCount":4}

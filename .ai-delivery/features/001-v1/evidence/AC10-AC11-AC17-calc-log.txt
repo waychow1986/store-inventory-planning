@@ -1,0 +1,23 @@
+恢复 S009-P029: 17
+[AC8-B1] 确认框: 手动触发计算 | × | 参数版本 | v17（开始计算时锁定；如果确认前有人保存了新参数，以开始时的最新版本为准） | 参与计算 | 296 个门店商品 | 缺少参数 | 4 个门店商品，不参与计算 · 去设置 | 计算在后台进行，不需要停留在本页面等待。 | 取消 | 开始计算
+[AC8-B1] 点开始计算后 341ms 第一行: 20261221-17 手动 · 测试计划员甲 计算中 2026-12-21 10:33:25 — v17 4 — —
+[AC8-B1] 提示: 已创建批次 20261221-17，正在后台计算。你可以继续其他操作。
+[AC8-B1] 不手动刷新 9s 后行: 20261221-17 手动 · 测试计划员甲 成功 2026-12-21 10:33:25 2026-12-21 10:33:25 v17 4 296 查看建议
+[AC8-B1] 刷新后行: 20261221-17 手动 · 测试计划员甲 成功 2026-12-21 10:33:25 2026-12-21 10:33:25 v17 4 296 查看建议
+B1 {"batchNo":"20261221-17","triggerType":"MANUAL","triggeredByName":"测试计划员甲","status":"SUCCEEDED","startedAt":"2026-12-21T10:33:25+08:00","completedAt":"2026-12-21T10:33:25+08:00","paramVersionNo":17,"missingParamCount":4,"suggestionCount":296,"failureReason":null,"skippedNote":null}
+B1 校验 count=296 expected=296 dup=0 不符=[] 缺=[]
+B1 中 S010-P030 建议数: 0
+新建弹框: 设置参数（新建） | × | 门店 | S010 合肥蜀山店 | 商品 | P030 坚果礼盒 750g | 这个门店商品还没有参数，目前不参与计算。保存后，之后开始的批次会为它算出补货建议。 | 安全库存天数 * | 0～60 的整数 | 补货周期（天） * | 1～30 的整数 | 最小起订量 * | 不小于 0 的整数 | 取消 | 保存
+新建后 summary {"currentVersion":{"versionNo":18,"createdAt":"2026-12-21T10:33:41+08:00","createdByName":"测试计划员甲","sourceType":"SINGLE","sourceSummary":"S010 合肥蜀山店 / P030 坚果礼盒 750g"},"totalCount":300,"configuredCount":297,"missingCount":3}
+S010-P030 历史 [{"changedAt":"2026-12-21T10:33:41+08:00","changedByName":"测试计划员甲","sourceType":"SINGLE","importFileName":null,"importRowNo":null,"versionNo":18,"before":null,"after":{"safetyDays":6,"cycleDays":9,"moq":40}}]
+新建历史抽屉: 修改历史 | × | 门店 | S010 合肥蜀山店 | 商品 | P030 坚果礼盒 750g | 按时间倒序，共 1 条。改前值为空表示新建参数。 | 修改时间	修改人	来源	参数版本	安全库存天数	补货周期	最小起订量 | 2026-12-21 10:33:41	测试计划员甲	单条保存	v18	（空） → 6	（空） → 9	（空） → 40
+AC11 修改 S009-P029 -> {"before":18,"after":19}
+[AC11-B2] 确认框: 手动触发计算 | × | 参数版本 | v19（开始计算时锁定；如果确认前有人保存了新参数，以开始时的最新版本为准） | 参与计算 | 297 个门店商品 | 缺少参数 | 3 个门店商品，不参与计算 · 去设置 | 计算在后台进行，不需要停留在本页面等待。 | 取消 | 开始计算
+[AC11-B2] 点开始计算后 343ms 第一行: 20261221-18 手动 · 测试计划员甲 计算中 2026-12-21 10:33:46 — v19 3 — —
+[AC11-B2] 提示: 已创建批次 20261221-18，正在后台计算。你可以继续其他操作。
+B2 {"batchNo":"20261221-18","triggerType":"MANUAL","triggeredByName":"测试计划员甲","status":"SUCCEEDED","startedAt":"2026-12-21T10:33:46+08:00","completedAt":"2026-12-21T10:33:46+08:00","paramVersionNo":19,"missingParamCount":3,"suggestionCount":297,"failureReason":null,"skippedNote":null}
+B2 校验 count=297 expected=297 dup=0 不符=[] 缺=[]
+B2 S009-P029 建议 {"id":4707,"batchNo":"20261221-18","storeCode":"S009","storeName":"无锡梁溪店","productCode":"P029","productName":"蜂蜜 500g","currentStock":93,"forecastFrom":"2026-12-21","forecastTo":"2026-12-30","forecastSum":342,"avgDailyDemand":"34.20","safetyDays":20,"cycleDays":10,"moq":50,"suggestedStock":1026,"suggestedQty":933,"moqApplied":false,"adjustedQty":null,"status":"PENDING","confirmedQty":null,"confirmedByName":null,"confirmedAt":null}
+B2 S010-P030 建议 {"id":4738,"batchNo":"20261221-18","storeCode":"S010","storeName":"合肥蜀山店","productCode":"P030","productName":"坚果礼盒 750g","currentStock":49,"forecastFrom":"2026-12-21","forecastTo":"2026-12-29","forecastSum":257,"avgDailyDemand":"28.56","safetyDays":6,"cycleDays":9,"moq":40,"suggestedStock":429,"suggestedQty":380,"moqApplied":false,"adjustedQty":null,"status":"PENDING","confirmedQty":null,"confirmedByName":null,"confirmedAt":null}
+批次表前 4 行: ["20261221-18 手动 · 测试计划员甲 成功 2026-12-21 10:33:46 2026-12-21 10:33:46 v19 3 297 查看建议","20261221-17 手动 · 测试计划员甲 成功 2026-12-21 10:33:25 2026-12-21 10:33:25 v17 4 296 查看建议","20261221-16 手动 · 测试计划员甲 成功 2026-12-21 10:19:49 2026-12-21 10:19:49 v13 4 296 查看建议","20261221-15 手动 · 测试计划员甲 成功 2026-12-21 10:19:47 2026-12-21 10:19:47 v13 4 296 查看建议"]
+表头: 批次号 触发方式 状态 开始计算时间 完成时间 参数版本 缺少参数 建议条数 操作 

@@ -1,0 +1,16 @@
+[
+  {
+    "changedAt": "2026-12-21T10:33:41+08:00",
+    "changedByName": "测试计划员甲",
+    "sourceType": "SINGLE",
+    "importFileName": null,
+    "importRowNo": null,
+    "versionNo": 18,
+    "before": null,
+    "after": {
+      "safetyDays": 6,
+      "cycleDays": 9,
+      "moq": 40
+    }
+  }
+]

@@ -1,0 +1,30 @@
+vA=19 S009-P029={"storeCode":"S009","storeName":"无锡梁溪店","productCode":"P029","productName":"蜂蜜 500g","missing":false,"safetyDays":20,"cycleDays":10,"moq":50,"lastVersionNo":19,"updatedByName":"测试计划员甲","updatedAt":"2026-12-21T10:33:44+08:00"} S001-P001={"storeCode":"S001","storeName":"上海徐汇店","productCode":"P001","productName":"纯牛奶 250ml×12","missing":false,"safetyDays":11,"cycleDays":5,"moq":48,"lastVersionNo":1,"updatedByName":null,"updatedAt":null} S002-P002={"storeCode":"S002","storeName":"上海浦东店","productCode":"P002","productName":"酸奶 原味 1kg","missing":false,"safetyDays":6,"cycleDays":10,"moq":12,"lastVersionNo":1,"updatedByName":null,"updatedAt":null}
+calc-hold on: {"status":200,"body":{"held":true}}
+[AC12-B3] 确认框: 手动触发计算 | × | 参数版本 | v19（开始计算时锁定；如果确认前有人保存了新参数，以开始时的最新版本为准） | 参与计算 | 297 个门店商品 | 缺少参数 | 3 个门店商品，不参与计算 · 去设置 | 计算在后台进行，不需要停留在本页面等待。 | 取消 | 开始计算
+[AC12-B3] 点开始计算后 337ms 第一行: 20261221-19 手动 · 测试计划员甲 计算中 2026-12-21 10:34:35 — v19 3 — —
+[AC12-B3] 提示: 已创建批次 20261221-19，正在后台计算。你可以继续其他操作。
+B3 运行中 {"batchNo":"20261221-19","triggerType":"MANUAL","triggeredByName":"测试计划员甲","status":"RUNNING","startedAt":"2026-12-21T10:34:35+08:00","completedAt":null,"paramVersionNo":19,"missingParamCount":3,"suggestionCount":null,"failureReason":null,"skippedNote":null}
+活动提示条: 批次 20261221-19 正在计算（参数版本 v19）。完成前不能再触发新的计算。
+冲突提示 alert: ["已有批次在计算（批次 20261221-19），请等它完成后再触发。没有新建批次。"]
+直接 POST /api/batches -> 409 {"code":"BATCH_IN_PROGRESS","message":"已有批次在计算","activeBatchNo":"20261221-19"}
+手动冲突前后批次数 19 -> 19
+scheduled-trigger: {"status":202,"body":{"powerJobInstanceId":1015208123360608400}}
+已跳过记录: {"batchNo":"20261221-20","triggerType":"SCHEDULED","triggeredByName":null,"status":"SKIPPED","startedAt":"2026-12-21T10:34:38+08:00","completedAt":null,"paramVersionNo":null,"missingParamCount":null,"suggestionCount":null,"failureReason":null,"skippedNote":"批次 20261221-19 仍在计算，本次定时计算未执行"}
+计算中单条保存 -> {"s":200,"before":19,"after":20}
+计算中导入 -> 200 {"status":"APPLIED","vb":20,"va":21,"upd":2}
+B3 仍在计算: "20261221-19"
+calc-hold off: {"status":200,"body":{"held":false}}
+B3 {"batchNo":"20261221-19","triggerType":"MANUAL","triggeredByName":"测试计划员甲","status":"SUCCEEDED","startedAt":"2026-12-21T10:34:35+08:00","completedAt":"2026-12-21T10:34:41+08:00","paramVersionNo":19,"missingParamCount":3,"suggestionCount":297,"failureReason":null,"skippedNote":null}
+B3 按锁定版本 v19 校验 count=297 expected=297 dup=0 不符=[] 缺=[]
+B3 S009-P029 参数 20/10/50 ss=1026 q=933
+B3 S001-P001 参数 11/5/48 ss=141 q=112
+B3 S002-P002 参数 6/10/12 ss=680 q=134
+scheduled-trigger(空闲): {"status":202,"body":{"powerJobInstanceId":1015208158538236000}}
+定时批次: {"batchNo":"20261221-21","triggerType":"SCHEDULED","triggeredByName":null,"status":"SUCCEEDED","startedAt":"2026-12-21T10:34:46+08:00","completedAt":"2026-12-21T10:34:46+08:00","paramVersionNo":21,"missingParamCount":3,"suggestionCount":297,"failureReason":null,"skippedNote":null} 批次总数 20 -> 21
+定时批次按新版本校验 count=297 expected=297 不符=[] 缺=[]
+定时批次 S009-P029 参数 25/12/60
+定时批次 S001-P001 参数 14/7/49
+定时批次 S002-P002 参数 8/11/19
+schedule: {"registered":true,"enabled":true,"cron":"0 0 2 * * ?","nextTriggerAt":"2026-12-22T02:00:00+08:00","description":"每天 02:00 自动计算"}
+恢复 S001P001 -> 200
+恢复 S002P002 -> 200

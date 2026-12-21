@@ -1,0 +1,56 @@
+[
+  {
+    "changedAt": "2026-12-21T10:32:16+08:00",
+    "changedByName": "测试计划员甲",
+    "sourceType": "SINGLE",
+    "importFileName": null,
+    "importRowNo": null,
+    "versionNo": 16,
+    "before": {
+      "safetyDays": 0,
+      "cycleDays": 1,
+      "moq": 5
+    },
+    "after": {
+      "safetyDays": 60,
+      "cycleDays": 30,
+      "moq": 0
+    }
+  },
+  {
+    "changedAt": "2026-12-21T10:32:13+08:00",
+    "changedByName": "测试计划员甲",
+    "sourceType": "SINGLE",
+    "importFileName": null,
+    "importRowNo": null,
+    "versionNo": 15,
+    "before": {
+      "safetyDays": 60,
+      "cycleDays": 30,
+      "moq": 0
+    },
+    "after": {
+      "safetyDays": 0,
+      "cycleDays": 1,
+      "moq": 5
+    }
+  },
+  {
+    "changedAt": "2026-12-21T10:31:22+08:00",
+    "changedByName": "测试计划员甲",
+    "sourceType": "SINGLE",
+    "importFileName": null,
+    "importRowNo": null,
+    "versionNo": 14,
+    "before": {
+      "safetyDays": 10,
+      "cycleDays": 7,
+      "moq": 12
+    },
+    "after": {
+      "safetyDays": 60,
+      "cycleDays": 30,
+      "moq": 0
+    }
+  }
+]

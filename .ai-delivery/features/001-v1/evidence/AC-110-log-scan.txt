@@ -1,0 +1,12 @@
+服务日志扫描（平台读取的已脱敏日志 logs.jsonl；status.json 如下）
+{"status":"ok","readAt":"2026-12-21T02:45:44.621697711Z","reason":null,"logsReadAt":"2026-12-21T02:45:44.621697711Z","lines":2479,"droppedOldest":0,"pending":false,"refreshSeconds":30,"gaps":[]}
+AIDH_SECRET_E2E_PLANNER_A_PASSWORD 的值在日志中出现次数: 0
+AIDH_SECRET_E2E_PLANNER_B_PASSWORD 的值在日志中出现次数: 0
+AIDH_SECRET_TEST_SUPPORT_TOKEN 的值在日志中出现次数: 0
+AIDH_SECRET_ADMIN_API_TOKEN 的值在日志中出现次数: 0
+AIDH_SECRET_POWERJOB_APP_PASSWORD 的值在日志中出现次数: 0
+本次登录失败时输入的错误口令 wrongpass123 出现次数: 0
+不区分大小写匹配 password|secret|accesskey|jdbc:|amqp:// 的行数: 0
+按服务行数:
+api 43
+web 2436
