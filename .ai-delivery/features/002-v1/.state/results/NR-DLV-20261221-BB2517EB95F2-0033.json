@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "stepId": "ai-review",
+  "result": "done",
+  "summary": "代码审查（首次）：没有阻断问题；记 3 条观察项。",
+  "asks": [],
+  "outputs": [],
+  "review": {
+    "mode": "final",
+    "conclusion": "没有阻断问题，可以进入验收。\n\n缺陷：沿着单条预览、导入预览、确认、取消、重新查看影响、取消导入几条写路径读了代码。确认只按预览编号进行，在参数版本写锁下比较打开预览时的版本，版本相同才把预览中保存的改动写入，所以确认的就是计划员看过的那份影响；重复确认会原样返回第一次的结果；别人或另一个登录会话发起的确认、取消、读明细一律返回 404。涉及导入的路径都先锁导入记录、再锁预览行，与确认的锁顺序一致；这些事务用读已提交级别，不锁空隙。网络读取（定时规则、MinIO）都在事务之外。影响估算与真实计算共用同一个计算公式，输入口径也相同（该批记下的库存、该批计算日期起“新补货周期”天的需求预测，缺任何一天按失败处理）。首次用上的批次和复核标记都在查询时由现有数据推出，与编码计划第 5.4、5.5 节一致。没有发现会造成数据丢失、状态不一致或崩溃的问题。\n\n安全：新接口都要求登录，写请求沿用现有 CSRF 规则；预览只保存会话标识的 SHA-256 摘要；三个新测试开关只有注入了测试令牌才生效，按登录名作用；日志只记条数、结果代码和异常类名，不记参数值和文件内容。代码中没有写死的连接信息或凭据。\n\n是否符合规格与编码计划：改动的文件、接口契约（openapi.yaml 已更新）、数据模型（V3 迁移）、可测性约定（控件角色与名称、造数入口）都与计划一致。实现报告列出了 P-1～P-7 七处偏离，都不改变行为或契约，属于非实质偏离。依赖声明和部署声明没有改；端到端地址从 AIDH_SERVICE_WEB_URL 读取，命令写在 functionalTests 中；新用例只用门店 S010 的商品，自造数据、用完自清。离开导入页的询问按决定 DC-HT-DLV-20261221-BB2517EB95F2-0002 实现，自定事项中已经列出。对已有用例（包括冒烟 SMK-001 所在的 calculation.spec.ts）的修改都在实现报告中写了理由，断言含义没有放宽。除离开询问的对话框没法截图（已说明原因）外，观感检查点都列了截图。\n\n验收标准与测试的对应核对：AC1、AC2、AC4、AC6、AC7、AC17、AC-107、AC-108 有 ImpactPreviewIT 和 param-preview.spec.ts 证明（AC2 对全部相关表做前后快照比对）。AC3、AC4（导入）、AC5、AC17（导入）、AC-101、AC-102 有 import-preview.spec.ts 和 ImportPreviewIT 证明。AC8、AC9 有 param-preview.spec.ts 证明。AC12、AC13 有 FirstUseIT、FirstUseResolverTest 和 param-trace.spec.ts 证明。AC14、AC15、AC-103、AC-104、AC-109、AC-110 有 ReviewMarkIT 和 review-mark.spec.ts 证明（导出逐格比较限定了门店 S010）。AC16 由 ImpactPreviewIT 的 estimateMatchesNewBatch 无条件断言新批次的建议补货量等于“改后”。AC10 由 ImpactPreviewIT 断言确认结果中的新版本号等于当前版本加 1，并且等于“新参数什么时候生效”里的版本号。设想把实现改坏（去掉版本检查、去掉归属检查、确认时不按预览写入、复核条件不看状态），上面这些断言都会失败。",
+    "items": [],
+    "findings": [
+      {
+        "ownerStep": "implement",
+        "title": "回退方式所依赖的假设 H-1 没有按计划实际验证",
+        "text": "编码计划第 10 节 H-1 要求在集成测试环境里，用旧提交的 jar 对已经执行过 V3 迁移的库启动一次，以证实回退后旧代码能正常启动。实现报告只确认了 Flyway 缺省忽略“未来的迁移”，明确写了“没有用旧提交的 jar 实际启动一次”。按 Flyway 11 的缺省行为，回退大概率可行，所以不阻断。建议发布前补做这次启动验证，或者按计划里的后备做法，在 application.yml 中显式写出 ignore-migration-patterns。",
+        "blocking": false,
+        "severity": "observation",
+        "category": "other"
+      },
+      {
+        "ownerStep": "implement",
+        "title": "端到端用例对 AC10 只断言“批次版本不小于提示中的版本”",
+        "text": "param-preview.spec.ts 里，AC10 只断言新批次的参数版本大于或等于提示中的新版本，两者相等时只记一条注释，没有像计划第 13 节写的那样在被并发改动时重做。AC10 的核心已由 ImpactPreviewIT 证明（确认结果与生效提示中的版本号都等于当前版本加 1），批次锁定当前版本又是现有机制，所以不阻断。",
+        "blocking": false,
+        "severity": "observation",
+        "category": "test-evidence"
+      },
+      {
+        "ownerStep": "implement",
+        "title": "离开导入页后，那份预览在服务端仍可被同一会话确认",
+        "text": "意图假设 6 规定：没有确认就离开导入页，视为取消。实现中离开页面不发请求，导入记录显示“未确认，未生效”，但服务端那份预览仍是“待确认”。同一登录会话直接调用确认接口仍可让这次导入生效。页面上没有回到这份预览的入口，正常操作碰不到这条路径，所以只记观察项。",
+        "blocking": false,
+        "severity": "observation",
+        "category": "data-consistency"
+      }
+    ]
+  }
+}
