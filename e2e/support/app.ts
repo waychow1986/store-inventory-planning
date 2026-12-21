@@ -104,6 +104,16 @@ export async function findBatch(api: Api, batchNo: string): Promise<BatchJson> {
   return b;
 }
 
+/** 批次在批次页（按开始时间倒序、每页 size 条）中所在的页码。 */
+export async function pageOfBatch(api: Api, batchNo: string, size: number): Promise<number> {
+  for (let p = 1; p <= 50; p++) {
+    const list = await api.json<{ items: BatchJson[] }>(`/api/batches?size=${size}&page=${p}`);
+    if (list.items.some((x) => x.batchNo === batchNo)) return p;
+    if (list.items.length < size) break;
+  }
+  throw new Error(`批次 ${batchNo} 不在列表中`);
+}
+
 export async function waitBatch(api: Api, batchNo: string, status: string, timeout = 90_000) {
   await expect.poll(async () => (await findBatch(api, batchNo)).status, { timeout, intervals: [1000] }).toBe(status);
   return findBatch(api, batchNo);

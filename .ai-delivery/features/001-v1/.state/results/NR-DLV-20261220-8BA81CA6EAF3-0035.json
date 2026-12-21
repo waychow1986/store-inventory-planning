@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "stepId": "implement",
+  "result": "done",
+  "summary": "续做完成：MinIO 恢复后补跑依赖它的验证，收录 LF-008/009/018/019 截图，修正两处批次端到端用例在重复执行时的不稳定。实际运行：静态检查与构建全部通过；单元测试后端 38、前端 6 全部通过；集成测试全量 30 个中 25 个通过（约 4 分钟），失败的 ExportIT 1 个与 ImportIT 4 个均因开发环境 MinIO 间歇不可达返回 503，MinIO 可达时单独运行两者 5 个全部通过；端到端用例对本地 vite preview + api（连开发环境真实依赖）21 个全部通过（1.2 分钟），修正后的 batches.spec.ts 又连续两次 3/3 通过。未在测试环境验证；PowerJob server 回调 worker 按计划在第 8 步测试环境再证明。",
+  "asks": [],
+  "outputs": [
+    "api",
+    "web",
+    "e2e",
+    "docs",
+    "README.md",
+    ".ai-delivery/features/001-v1/runtime/deployment.json",
+    ".ai-delivery/features/001-v1/reports/implementation.md",
+    ".ai-delivery/features/001-v1/reports/screenshots"
+  ],
+  "implementation": {
+    "selfDecided": [
+      {
+        "title": "页面上的日期时间固定按业务时区 Asia/Shanghai 用 Intl.DateTimeFormat('zh-CN') 显示，不随浏览器时区变化",
+        "note": "与批次号日期、02:00 定时口径一致；web/src 公用格式化函数"
+      },
+      {
+        "title": "按这类产品的惯例补做手机宽度（390）适配：筛选行改为每项一行、批次下拉不溢出、表格可横向滚动",
+        "note": "原型只定义了桌面宽度布局；截图 LF-001-m、LF-003-m、LF-013-m"
+      },
+      {
+        "title": "偏离原型：参数导入页用中文“选择文件”按钮替代浏览器原生文件选择控件",
+        "note": "原生控件的按钮文字随浏览器语言变化，中文页面上可能显示英文“Choose File”；接受的文件类型（.xlsx、.csv）与原型相同"
+      }
+    ],
+    "smokeUpdates": []
+  }
+}

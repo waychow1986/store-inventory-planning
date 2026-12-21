@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { Api, findBatch, loginUi, setHold, support, triggerBatch, waitBatch, waitNoActive, type BatchJson } from '../support/app';
+import { Api, findBatch, loginUi, pageOfBatch, setHold, support, triggerBatch, waitBatch, waitNoActive, type BatchJson } from '../support/app';
 import { checkEnv } from '../support/env';
 
 test.beforeAll(() => checkEnv());
@@ -51,10 +51,13 @@ test('AC8、AC9：手动触发先确认，列表立即出现排队中的批次�
   await expect(dialog).toContainText(`v${preview.currentParamVersion}`);
   await expect(dialog).toContainText(`${preview.missingParamCount} 个门店商品，不参与计算`);
   await dialog.getByRole('button', { name: '开始计算' }).click();
-  await expect(page.getByText(/已创建批次 \d{8}-\d{2,}，正在后台计算/)).toBeVisible();
+  const created = page.getByText(/已创建批次 \d{8}-\d{2,}，正在后台计算/);
+  await expect(created).toBeVisible();
+  // 批次号取自提示：列表可能还没刷新，第一行仍是之前的批次
+  const batchNo = (await created.innerText()).match(/\d{8}-\d{2,}/)![0];
   const table = page.getByRole('table', { name: '计算批次' });
   const first = table.locator('tbody tr').first();
-  const batchNo = (await first.locator('td').first().innerText()).trim();
+  await expect(first.locator('td').first()).toHaveText(batchNo);
   await expect(first).toContainText('手动');
   // 不点刷新，10 秒自动刷新后显示成功
   await expect(first).toContainText('成功', { timeout: 60_000 });
@@ -101,6 +104,12 @@ test('AC18、AC-101、AC-102：已有批次在计算时手动触发被拒、定�
     const ok = await api.json<{ batchNo: string }[]>('/api/batches/successful');
     expect(ok.find((b) => b.batchNo === no)).toBeUndefined();
     await page.getByRole('button', { name: '刷新' }).click();
+    // 开始时间被调早 31 分钟后，重复执行积累的较新批次可能把它挤到后面的页：按接口算出所在页，逐页翻过去
+    const targetPage = await pageOfBatch(api, no, 20);
+    for (let p = 2; p <= targetPage; p++) {
+      await page.getByRole('navigation', { name: '分页' }).getByRole('link', { name: `第 ${p} 页` }).click();
+      await expect(page.getByRole('navigation', { name: '分页' }).locator('[aria-current="page"]')).toHaveText(String(p));
+    }
     await expect(page.getByRole('table', { name: '计算批次' }).locator('tbody tr').filter({ has: page.getByRole('cell', { name: no, exact: true }) })).toContainText('计算超时未完成');
     // 失败批次不占名额，可立即重新触发
     const again = await triggerBatch(api);
