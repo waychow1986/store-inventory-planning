@@ -47,6 +47,12 @@ class SuggestionIT extends IntegrationTestBase {
         assertThat(a.put(adj, Map.of("quantity", -1)).json().get("fieldErrors").get(0).get("code").asText()).isEqualTo("NEGATIVE");
         assertThat(a.put(adj, Map.of("quantity", 1.5)).json().get("fieldErrors").get(0).get("code").asText()).isEqualTo("NOT_INTEGER");
         assertThat(a.put(adj, "{}").json().get("fieldErrors").get(0).get("code").asText()).isEqualTo("REQUIRED");
+        // 评审意见：超出 double 精度的小数不当作整数；超出 double 范围的数字是字段错误，不是 500
+        assertThat(a.put(adj, "{\"quantity\": " + (moq + 5) + ".0000000000000001}").json().get("fieldErrors").get(0).get("code").asText())
+                .isEqualTo("NOT_INTEGER");
+        HttpTestClient.Res huge = a.put(adj, "{\"quantity\": 1e400}");
+        assertThat(huge.status()).isEqualTo(400);
+        assertThat(huge.json().get("fieldErrors").get(0).get("field").asText()).isEqualTo("quantity");
         JsonNode same = a.put(adj, Map.of("quantity", s.get("suggestedQty").asInt())).json();
         assertThat(same.get("changed").asBoolean()).isFalse();
         JsonNode r = a.put(adj, Map.of("quantity", moq + 5)).json();

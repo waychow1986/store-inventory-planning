@@ -130,7 +130,7 @@ public class BatchRepository {
         return n == null ? 0 : n;
     }
 
-    public List<BatchRow> page(int limit, int offset) {
+    public List<BatchRow> page(int limit, long offset) {
         return jdbc.query(COLS + " ORDER BY started_at DESC, id DESC LIMIT ? OFFSET ?", (rs, i) -> map(rs), limit, offset);
     }
 

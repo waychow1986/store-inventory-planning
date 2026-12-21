@@ -3,9 +3,25 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { api, ApiError } from '../api/client';
 import { useAuth, type Me } from '../auth/AuthContext';
 
+/**
+ * 登录后的回跳地址：只接受站内路径。浏览器会把反斜杠当作斜杠、忽略制表符与换行，
+ * 因此含反斜杠或控制字符的值一律不用，并按当前源解析一次，要求解析后仍是同源。
+ */
 export function safeReturnTo(raw: string | null): string {
-  if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/login')) return '/params';
-  return raw;
+  const fallback = '/params';
+  if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/login')) return fallback;
+  // eslint-disable-next-line no-control-regex
+  if (/[\\\u0000-\u001f\u007f]/.test(raw)) return fallback;
+  try {
+    const origin = window.location.origin;
+    const url = new URL(raw, origin);
+    if (url.origin !== origin) return fallback;
+    const path = url.pathname + url.search + url.hash;
+    if (path.startsWith('//') || path.startsWith('/login')) return fallback;
+    return path;
+  } catch {
+    return fallback;
+  }
 }
 
 export function LoginPage() {

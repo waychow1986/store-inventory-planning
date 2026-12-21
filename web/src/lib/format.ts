@@ -45,10 +45,22 @@ export function formatHourMinute(iso: string | null | undefined): string {
   return `${p.hour}:${p.minute}`;
 }
 
-/** 输入框中的数字：纯整数或小数转为数字，空串为 null，其余原样（由后端判为“不是整数”）。 */
+/**
+ * 输入框中的数字：整数与能被 JS 数字表示的小数转为数字，空串为 null；
+ * 其余（含转成数字会丢掉小数部分的小数，如 7.0000000000000001）原样交后端判为“不是整数”。
+ */
 export function toJsonNumber(raw: string): number | string | null {
   const v = raw.trim();
   if (v === '') return null;
-  if (/^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(v)) return Number(v);
+  if (/^[+-]?\d+(\.0*)?$/.test(v)) {
+    // 整数写法：转数字。超出安全整数范围的值必然超出各字段的允许范围（上限为 int），精度损失不改变判定
+    const n = Number(v.replace(/\.0*$/, ''));
+    return Number.isFinite(n) ? n : v;
+  }
+  if (/^[+-]?(\d+\.\d*|\.\d+)$/.test(v)) {
+    // 小数：转成数字后仍是小数才转（7.0000000000000001 会被 double 变成 7，原样交后端）
+    const n = Number(v);
+    return Number.isFinite(n) && !Number.isInteger(n) ? n : v;
+  }
   return v;
 }

@@ -112,8 +112,9 @@ public final class QueryParams {
     }
 
     public record Paging(int page, int size) {
-        public int offset() {
-            return (page - 1) * size;
+        /** 偏移量按 long 计算：page 可取到 int 上限，(page − 1) × size 会超出 int。 */
+        public long offset() {
+            return (page - 1L) * size;
         }
     }
 }

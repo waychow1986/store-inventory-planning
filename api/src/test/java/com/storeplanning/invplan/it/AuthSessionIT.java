@@ -38,6 +38,18 @@ class AuthSessionIT extends IntegrationTestBase {
         assertThat(c.login("", "").code()).isEqualTo("CREDENTIALS_REQUIRED");
     }
 
+    /** 评审意见：接口契约的机读版本经 GET /api/openapi.yaml 可读，需登录。 */
+    @Test
+    void openApiDocumentRequiresLogin() {
+        assertThat(admin().get("/api/openapi.yaml").code()).isEqualTo("UNAUTHENTICATED");
+        HttpTestClient c = planner("it-auth-a", "集成计划员甲");
+        HttpTestClient.Res r = c.get("/api/openapi.yaml");
+        assertThat(r.status()).isEqualTo(200);
+        assertThat(r.headers().firstValue("Content-Type").orElse("")).startsWith("application/yaml");
+        String text = new String(r.bytes(), StandardCharsets.UTF_8);
+        assertThat(text).startsWith("openapi: 3.").contains("/api/suggestions/{id}/adjustment:").contains("/api/openapi.yaml:");
+    }
+
     @Test
     void logoutThenRequestIsUnauthenticatedNotExpired() {
         HttpTestClient c = planner("it-auth-a", "集成计划员甲");

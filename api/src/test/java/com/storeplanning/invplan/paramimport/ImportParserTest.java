@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.dhatim.fastexcel.Workbook;
 import org.dhatim.fastexcel.Worksheet;
@@ -111,5 +112,51 @@ class ImportParserTest {
             sb.append("S001,P001,1,1,1\n");
         }
         assertThat(ImportParser.parse(csv(sb.toString()), false).rejectCode()).isEqualTo("TOO_MANY_ROWS");
+    }
+
+    /** 评审意见：布尔单元格与日期格式的单元格不是整数，不能按其内部数值（1/0、日期序号）通过校验。 */
+    @Test
+    void booleanAndDateCellsAreNotIntegers() throws Exception {
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        Workbook wb = new Workbook(out, "t", "1.0");
+        Worksheet ws = wb.newWorksheet("Sheet1");
+        String[] head = {"门店编码", "商品编码", "安全库存天数", "补货周期", "最小起订量"};
+        for (int c = 0; c < head.length; c++) {
+            ws.value(0, c, head[c]);
+        }
+        ws.value(1, 0, "S001");
+        ws.value(1, 1, "P001");
+        ws.value(1, 2, 5);
+        ws.value(1, 3, Boolean.TRUE);
+        ws.value(1, 4, Boolean.FALSE);
+        ws.value(2, 0, "S001");
+        ws.value(2, 1, "P002");
+        ws.value(2, 2, 5);
+        ws.value(2, 3, 7);
+        ws.value(2, 4, java.time.LocalDate.of(2026, 1, 5));
+        ws.style(2, 4).format("yyyy-mm-dd").set();
+        ws.value(3, 0, "S001");
+        ws.value(3, 1, "P003");
+        ws.value(3, 2, 5);
+        ws.value(3, 3, 7);
+        ws.value(3, 4, 12);
+        ws.style(3, 4).format("0").set();
+        wb.finish();
+
+        ParsedFile p = ImportParser.parse(out.toByteArray(), true);
+        assertThat(p.rejectCode()).isNull();
+        Map<String, String> r2 = p.rows().get(0).values();
+        assertThat(com.storeplanning.invplan.param.ParamRules.checkText(com.storeplanning.invplan.param.ParamRules.Field.CYCLE, r2.get("补货周期")).code())
+                .isEqualTo("NOT_INTEGER");
+        assertThat(com.storeplanning.invplan.param.ParamRules.checkText(com.storeplanning.invplan.param.ParamRules.Field.MOQ, r2.get("最小起订量")).code())
+                .isEqualTo("NOT_INTEGER");
+        assertThat(r2.get("补货周期")).isEqualTo("TRUE");
+        assertThat(r2.get("最小起订量")).isEqualTo("FALSE");
+        String date = p.rows().get(1).values().get("最小起订量");
+        assertThat(date).isEqualTo("2026-01-05");
+        assertThat(com.storeplanning.invplan.param.ParamRules.checkText(com.storeplanning.invplan.param.ParamRules.Field.MOQ, date).code())
+                .isEqualTo("NOT_INTEGER");
+        // 普通数字格式的单元格照常是整数
+        assertThat(p.rows().get(2).values().get("最小起订量")).isEqualTo("12");
     }
 }

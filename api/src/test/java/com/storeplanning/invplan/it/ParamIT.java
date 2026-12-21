@@ -62,6 +62,29 @@ class ParamIT extends IntegrationTestBase {
         assertThat(c.put("/api/params/S999/P001", Map.of("safetyDays", 1, "cycleDays", 1, "moq", 1)).status()).isEqualTo(404);
     }
 
+    /** 评审意见：超出 double 范围的数字与超出 double 精度的小数，按字段错误返回，不当作整数保存。 */
+    @Test
+    void hugeAndHighPrecisionNumbersAreFieldErrors() {
+        HttpTestClient c = planner("it-param-a", "集成计划员甲");
+        int before = currentVersion();
+        int hist = count("SELECT COUNT(*) FROM param_revision WHERE store_code='S001' AND product_code='P001'");
+
+        HttpTestClient.Res huge = c.put("/api/params/S001/P001", "{\"safetyDays\": 1e400, \"cycleDays\": 7, \"moq\": 1e400}");
+        assertThat(huge.status()).isEqualTo(400);
+        assertThat(huge.code()).isEqualTo("VALIDATION_FAILED");
+        assertThat(huge.json().get("fieldErrors")).extracting(f -> f.get("field").asText() + ":" + f.get("code").asText())
+                .containsExactly("safetyDays:OUT_OF_RANGE", "moq:OUT_OF_RANGE");
+
+        HttpTestClient.Res precise = c.put("/api/params/S001/P001",
+                "{\"safetyDays\": 7.0000000000000001, \"cycleDays\": 7, \"moq\": 0}");
+        assertThat(precise.status()).isEqualTo(400);
+        assertThat(precise.json().get("fieldErrors")).extracting(f -> f.get("field").asText() + ":" + f.get("code").asText())
+                .containsExactly("safetyDays:NOT_INTEGER");
+
+        assertThat(currentVersion()).isEqualTo(before);
+        assertThat(count("SELECT COUNT(*) FROM param_revision WHERE store_code='S001' AND product_code='P001'")).isEqualTo(hist);
+    }
+
     @Test
     void creatingMissingParamShowsEmptyBefore() {
         HttpTestClient c = planner("it-param-a", "集成计划员甲");

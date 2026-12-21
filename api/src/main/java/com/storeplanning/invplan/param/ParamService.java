@@ -39,7 +39,7 @@ public class ParamService {
             if (n == null || n.isNull() || (n.isTextual() && n.asText().trim().isEmpty())) {
                 c = new ParamRules.Check(null, "REQUIRED", "不能为空");
             } else if (n.isNumber()) {
-                c = ParamRules.checkNumber(f, n.decimalValue());
+                c = checkJsonNumber(f, n);
             } else {
                 c = new ParamRules.Check(null, "NOT_INTEGER", "必须是整数");
             }
@@ -54,6 +54,15 @@ public class ParamService {
             throw ApiException.validation("保存不成功，请修改标红的字段。参数保持原值。", errors);
         }
         return new ParamValues(values[0], values[1], values[2]);
+    }
+
+    /** JSON 数字：应用的 Jackson 按 BigDecimal 读小数（不丢精度）；仍读成无穷大或无法换算时按“不是整数”。 */
+    private static ParamRules.Check checkJsonNumber(ParamRules.Field f, JsonNode n) {
+        try {
+            return ParamRules.checkNumber(f, n.decimalValue());
+        } catch (NumberFormatException | ArithmeticException e) {
+            return new ParamRules.Check(null, "NOT_INTEGER", "必须是整数");
+        }
     }
 
     @Transactional

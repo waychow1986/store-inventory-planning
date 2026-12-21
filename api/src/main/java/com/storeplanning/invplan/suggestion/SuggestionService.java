@@ -71,7 +71,12 @@ public class SuggestionService {
         if (!n.isNumber()) {
             throw qtyError("NOT_INTEGER", "调整后数量必须是整数");
         }
-        BigDecimal v = n.decimalValue();
+        BigDecimal v;
+        try {
+            v = n.decimalValue();
+        } catch (NumberFormatException | ArithmeticException e) {
+            throw qtyError("NOT_INTEGER", "调整后数量必须是整数");
+        }
         if (v.stripTrailingZeros().scale() > 0) {
             throw qtyError("NOT_INTEGER", "调整后数量必须是整数");
         }

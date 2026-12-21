@@ -8,6 +8,8 @@ import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -20,6 +22,7 @@ import org.apache.commons.csv.CSVParser;
 import org.apache.commons.csv.CSVRecord;
 import org.dhatim.fastexcel.reader.Cell;
 import org.dhatim.fastexcel.reader.ReadableWorkbook;
+import org.dhatim.fastexcel.reader.ReadingOptions;
 import org.dhatim.fastexcel.reader.Sheet;
 
 /**
@@ -93,7 +96,7 @@ public final class ImportParser {
 
     private static List<RawRow> readXlsx(byte[] content) throws IOException {
         List<RawRow> out = new ArrayList<>();
-        try (ReadableWorkbook wb = new ReadableWorkbook(new ByteArrayInputStream(content))) {
+        try (ReadableWorkbook wb = new ReadableWorkbook(new ByteArrayInputStream(content), new ReadingOptions(true, false))) {
             Optional<Sheet> first = wb.getFirstSheet() == null ? Optional.empty() : Optional.of(wb.getFirstSheet());
             if (first.isEmpty()) {
                 return out;
@@ -118,7 +121,24 @@ public final class ImportParser {
         switch (cell.getType()) {
             case NUMBER: {
                 BigDecimal n = cell.asNumber();
-                return n == null ? "" : n.toPlainString();
+                if (n == null) {
+                    return "";
+                }
+                if (isDateFormat(cell.getDataFormatId(), cell.getDataFormatString())) {
+                    // 日期格式的单元格：按日期文本交给校验（判为“不是整数”），不按内部的日期序号当作数字
+                    try {
+                        LocalDateTime d = cell.asDate();
+                        return d.toLocalTime().equals(LocalTime.MIDNIGHT) ? d.toLocalDate().toString() : d.toString().replace('T', ' ');
+                    } catch (RuntimeException e) {
+                        return "日期 " + n.toPlainString();
+                    }
+                }
+                return n.toPlainString();
+            }
+            case BOOLEAN: {
+                // 布尔单元格的内部值是 1/0，按页面上看到的 TRUE/FALSE 交给校验（判为“不是整数”）
+                Boolean b = cell.asBoolean();
+                return b == null ? "" : (b ? "TRUE" : "FALSE");
             }
             case EMPTY:
                 return "";
@@ -130,6 +150,18 @@ public final class ImportParser {
                 return raw == null ? "" : raw;
             }
         }
+    }
+
+    /** Excel 内置的日期时间格式编号，或自定义格式中（去掉引号、转义与方括号部分后）含日期时间占位符。 */
+    static boolean isDateFormat(Integer id, String format) {
+        if (id != null && ((id >= 14 && id <= 22) || (id >= 45 && id <= 47) || (id >= 27 && id <= 36) || (id >= 50 && id <= 58))) {
+            return true;
+        }
+        if (format == null || format.isBlank() || "General".equalsIgnoreCase(format.strip())) {
+            return false;
+        }
+        String f = format.replaceAll("\"[^\"]*\"", "").replaceAll("\\\\.", "").replaceAll("\\[[^\\]]*\\]", "");
+        return f.matches("(?is).*[ymdhs].*");
     }
 
     private static List<RawRow> readCsv(byte[] content) throws IOException {

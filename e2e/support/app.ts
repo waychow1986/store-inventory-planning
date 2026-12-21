@@ -83,6 +83,9 @@ export interface BatchJson {
   batchNo: string;
   status: string;
   triggerType: string;
+  triggeredByName: string | null;
+  startedAt: string | null;
+  completedAt: string | null;
   paramVersionNo: number | null;
   missingParamCount: number | null;
   suggestionCount: number | null;

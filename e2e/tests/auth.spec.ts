@@ -25,6 +25,18 @@ test('AC19：未登录先到登录页，账号或密码错误统一提示，登�
   await expect(page.getByRole('status', { name: '当前参数版本' })).toContainText(/当前参数版本 v\d+/);
 });
 
+for (const evil of ['%2F%5Cevil.example', '%2F%09%2Fevil.example']) {
+  test(`AC19：登录链接带站外回跳地址（${evil}）时，登录后留在本系统`, async ({ page, baseURL }) => {
+    await page.goto(`/login?returnTo=${evil}`);
+    await page.getByRole('textbox', { name: '账号' }).fill(PLANNER_A.login);
+    await page.getByLabel('密码').fill(PLANNER_A.password());
+    await page.getByRole('button', { name: '登录' }).click();
+    await expect(page.getByRole('heading', { name: '计划参数' })).toBeVisible();
+    expect(new URL(page.url()).origin).toBe(new URL(baseURL!).origin);
+    await expect(page).toHaveURL(/\/params$/);
+  });
+}
+
 test('AC-107：退出后回到登录页，再打开任何页面都要求重新登录且不提示过期', async ({ page }) => {
   await loginUi(page);
   await page.getByRole('button', { name: '退出' }).click();

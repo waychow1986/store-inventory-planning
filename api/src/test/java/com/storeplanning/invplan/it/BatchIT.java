@@ -65,6 +65,16 @@ class BatchIT extends IntegrationTestBase {
         Integer total = jdbc.queryForObject("SELECT COUNT(*) FROM store_product", Integer.class);
         assertThat(b.get("suggestionCount").asInt()).isEqualTo(total - missing).isEqualTo(suggestions(no));
         assertThat(b.get("completedAt").isNull()).isFalse();
+        // AC9：开始、完成时间与数据库一致，缺少参数数量等于锁定时缺少参数的门店商品数
+        Instant[] times = jdbc.query("SELECT started_at, completed_at FROM calc_batch WHERE batch_no = ?",
+                rs -> rs.next() ? new Instant[] {rs.getTimestamp(1).toInstant().truncatedTo(java.time.temporal.ChronoUnit.SECONDS),
+                        rs.getTimestamp(2).toInstant().truncatedTo(java.time.temporal.ChronoUnit.SECONDS)} : null, no);
+        Instant startedAt = java.time.OffsetDateTime.parse(b.get("startedAt").asText()).toInstant();
+        assertThat(startedAt).isEqualTo(times[0]);
+        assertThat(java.time.OffsetDateTime.parse(b.get("completedAt").asText()).toInstant()).isEqualTo(times[1]).isAfterOrEqualTo(startedAt);
+        assertThat(b.get("paramVersionNo").asInt())
+                .isEqualTo(jdbc.queryForObject("SELECT param_version_no FROM calc_batch WHERE batch_no = ?", Integer.class, no));
+        assertThat(missing).isEqualTo(c.get("/api/params/summary").json().get("missingCount").asInt());
 
         // AC10：任取若干建议按 inputs 接口独立手算
         for (Map<String, Object> s : jdbc.queryForList("SELECT s.store_code, s.product_code, s.safety_days, s.cycle_days, s.moq,"
@@ -130,9 +140,10 @@ class BatchIT extends IntegrationTestBase {
         BatchSupport.awaitStatus(jdbc, no, "RUNNING", 15_000);
         int locked = jdbc.queryForObject("SELECT param_version_no FROM calc_batch WHERE batch_no = ?", Integer.class, no);
         assertThat(c.put("/api/params/S002/P002", Map.of("safetyDays", 40, "cycleDays", 20, "moq", 99)).status()).isEqualTo(200);
-        assertThat(c.multipart("/api/param-imports", "file", "during.csv",
-                "门店编码,商品编码,安全库存天数,补货周期,最小起订量\nS002,P003,41,21,98\n".getBytes(java.nio.charset.StandardCharsets.UTF_8)).status())
-                .isIn(200, 503);
+        HttpTestClient.Res imported = c.multipart("/api/param-imports", "file", "during.csv",
+                "门店编码,商品编码,安全库存天数,补货周期,最小起订量\nS002,P003,41,21,98\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        assertThat(imported.status()).isEqualTo(200);
+        assertThat(imported.json().get("status").asText()).isEqualTo("APPLIED");
         hold.set(false);
         BatchSupport.awaitStatus(jdbc, no, "SUCCEEDED", 30_000);
         Map<String, Object> s = jdbc.queryForMap("SELECT safety_days, cycle_days, moq FROM suggestion s JOIN calc_batch b ON b.id = s.batch_id"
@@ -206,6 +217,30 @@ class BatchIT extends IntegrationTestBase {
         } finally {
             jdbc.update("DELETE FROM store_product WHERE product_code = 'PX99'");
             jdbc.update("DELETE FROM product WHERE code = 'PX99'");
+        }
+    }
+
+    /** 评审意见：page 很大时偏移量不溢出，返回空页（计划 3.1：page 为不小于 1 的整数）。 */
+    @Test
+    void veryLargePageReturnsEmptyPage() throws Exception {
+        HttpTestClient c = planner("it-batch-a", "批次计划员");
+        for (String path : new String[] {"/api/batches", "/api/params", "/api/suggestions"}) {
+            if (path.equals("/api/suggestions")) {
+                String latest = jdbc.query("SELECT batch_no FROM calc_batch WHERE status = 'SUCCEEDED' ORDER BY started_at DESC LIMIT 1",
+                        rs -> rs.next() ? rs.getString(1) : null);
+                if (latest == null) {
+                    String no = BatchSupport.trigger(c);
+                    BatchSupport.awaitStatus(jdbc, no, "SUCCEEDED", 30_000);
+                    latest = no;
+                }
+                path = path + "?batchNo=" + latest + "&";
+            } else {
+                path = path + "?";
+            }
+            HttpTestClient.Res r = c.get(path + "page=10737420&size=200");
+            assertThat(r.status()).as(path).isEqualTo(200);
+            assertThat(r.json().get("items").size()).as(path).isZero();
+            assertThat(r.json().get("page").asInt()).as(path).isEqualTo(10737420);
         }
     }
 

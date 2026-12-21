@@ -78,6 +78,26 @@ class ParamRulesTest {
                 .isEqualTo(new ParamValues(10, 7, 0));
     }
 
+    /** 评审意见：超出 double 范围、超出 double 精度的数字都按字段错误返回（应用的 Jackson 按 BigDecimal 读小数）。 */
+    @Test
+    void hugeAndHighPrecisionNumbersAreFieldErrors() throws Exception {
+        ObjectMapper app = new ObjectMapper().enable(com.fasterxml.jackson.databind.DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS);
+        try {
+            ParamService.validate(app.readTree("{\"safetyDays\":1e400,\"cycleDays\":7.0000000000000001,\"moq\":1e-400}"));
+            throw new AssertionError("expected failure");
+        } catch (ApiException e) {
+            assertThat(e.fieldErrors()).extracting(f -> f.field() + ":" + f.code())
+                    .containsExactly("safetyDays:OUT_OF_RANGE", "cycleDays:NOT_INTEGER", "moq:NOT_INTEGER");
+        }
+        // 即使按 double 读成无穷大，也返回字段错误而不是未捕获的异常
+        try {
+            ParamService.validate(om.readTree("{\"safetyDays\":1e400,\"cycleDays\":7,\"moq\":0}"));
+            throw new AssertionError("expected failure");
+        } catch (ApiException e) {
+            assertThat(e.fieldErrors()).extracting(f -> f.field() + ":" + f.code()).containsExactly("safetyDays:NOT_INTEGER");
+        }
+    }
+
     @Test
     void emptyStringIsRequired() throws Exception {
         try {

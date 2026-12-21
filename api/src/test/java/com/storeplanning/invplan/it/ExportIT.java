@@ -30,6 +30,14 @@ class ExportIT extends IntegrationTestBase {
         assertThat(e.get("fileName").asText()).isEqualTo("补货建议_" + no + "_S003.xlsx");
         assertThat(e.get("rowCount").asInt()).isEqualTo(page.get("total").asInt());
         String id = e.get("exportId").asText();
+        // 评审意见：有效期为生成时刻 + 1 小时（计划 3.8），生成时刻取服务端当前时间
+        java.time.Instant createdAt = java.time.OffsetDateTime.parse(e.get("createdAt").asText()).toInstant();
+        java.time.Instant expiresAt = java.time.OffsetDateTime.parse(e.get("expiresAt").asText()).toInstant();
+        assertThat(java.time.Duration.between(createdAt, expiresAt)).isEqualTo(java.time.Duration.ofMinutes(60));
+        assertThat(java.time.Duration.between(createdAt, java.time.Instant.now()).abs()).isLessThan(java.time.Duration.ofMinutes(1));
+        JsonNode meta = a.get("/api/exports/" + id).json();
+        assertThat(meta.get("expired").asBoolean()).isFalse();
+        assertThat(java.time.OffsetDateTime.parse(meta.get("expiresAt").asText()).toInstant()).isEqualTo(expiresAt);
 
         HttpTestClient.Res file = a.get("/api/exports/" + id + "/file");
         assertThat(file.status()).isEqualTo(200);

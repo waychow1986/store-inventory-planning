@@ -1,0 +1,995 @@
+openapi: 3.0.3
+info:
+  title: 库存计划系统接口
+  version: "1.0"
+  description: |
+    与编码计划第 3 节“接口契约”一致的机读版本。经 GET /api/openapi.yaml（需登录）可读。
+    - JSON（UTF-8）；时间为带时区偏移的 ISO-8601 字符串（例如 2026-12-20T10:32:05+08:00），日期为 YYYY-MM-DD。
+    - 认证：会话 Cookie SESSION。除 POST /api/auth/login、GET /api/auth/csrf、/api/admin/**（Bearer 令牌）、
+      /api/test-support/**（令牌头）外全部要求已登录；未登录 401 UNAUTHENTICATED，会话已过期 401 SESSION_EXPIRED。
+    - CSRF：会改变数据的请求（含登录）须带请求头 X-XSRF-TOKEN，值取 Cookie XSRF-TOKEN；/api/admin/** 与 /api/test-support/** 不用。
+    - 后台刷新：批次页自动刷新带请求头 X-Background-Refresh: 1，不计为操作。
+    - 查询参数：每个接口只接受写明的参数；取值不合要求、同一参数出现不止一次、出现未列出的参数名，
+      一律 400 INVALID_QUERY_PARAM，param 为参数名，message 写原因，不回显原值。
+    - 分页：page 整数 ≥ 1，缺省 1（超过末页返回空 items）；size 整数 1～200，缺省 50。
+    - 通用错误：403 CSRF_REJECTED、500 INTERNAL_ERROR、503 DEPENDENCY_UNAVAILABLE（message“系统暂时无法完成操作，请稍后重试”）。
+servers:
+  - url: /
+security:
+  - session: []
+
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: SESSION
+    adminToken:
+      type: http
+      scheme: bearer
+      description: ADMIN_API_TOKEN；未配置或短于 32 个字符时整个 /api/admin/** 返回 404
+    testSupportToken:
+      type: apiKey
+      in: header
+      name: X-Test-Support-Token
+      description: 等于 AIDH_SECRET_TEST_SUPPORT_TOKEN；服务没有注入该值时整个 /api/test-support/** 返回 404，令牌不对 403 TEST_SUPPORT_TOKEN_INVALID
+
+  parameters:
+    page:
+      name: page
+      in: query
+      required: false
+      description: 页码，整数 ≥ 1，缺省 1
+      schema: { type: integer, minimum: 1, default: 1 }
+    size:
+      name: size
+      in: query
+      required: false
+      description: 每页条数，整数 1～200，缺省 50
+      schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+    storeCodePath:
+      name: storeCode
+      in: path
+      required: true
+      schema: { type: string }
+    productCodePath:
+      name: productCode
+      in: path
+      required: true
+      schema: { type: string }
+    suggestionId:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer, format: int64 }
+    batchNoPath:
+      name: batchNo
+      in: path
+      required: true
+      schema: { type: string }
+    exportId:
+      name: exportId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+
+  responses:
+    Unauthenticated:
+      description: 401 UNAUTHENTICATED（没有会话）或 SESSION_EXPIRED（“登录已过期，请重新登录”）
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    BadQuery:
+      description: 400 INVALID_QUERY_PARAM，param 为参数名
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Validation:
+      description: 400 VALIDATION_FAILED，fieldErrors 列出全部字段错误
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    NotFound:
+      description: 404，code 见各接口
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Conflict:
+      description: 409，code 见各接口
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Unavailable:
+      description: 503 DEPENDENCY_UNAVAILABLE
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+
+  schemas:
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string, description: 机器可读错误码 }
+        message: { type: string, description: 给计划员看的中文说明，不含技术细节 }
+        param: { type: string, nullable: true, description: 查询参数错误时的参数名 }
+        fieldErrors:
+          type: array
+          nullable: true
+          items: { $ref: "#/components/schemas/FieldError" }
+      additionalProperties: true
+    FieldError:
+      type: object
+      required: [field, code, message]
+      properties:
+        field: { type: string }
+        code:
+          type: string
+          enum: [REQUIRED, NOT_INTEGER, OUT_OF_RANGE, NEGATIVE, BELOW_MOQ]
+        message: { type: string, description: 含字段名、原因与允许范围 }
+    Page:
+      type: object
+      required: [items, total, page, size]
+      properties:
+        items: { type: array, items: {} }
+        total: { type: integer, format: int64 }
+        page: { type: integer }
+        size: { type: integer }
+    ParamValues:
+      type: object
+      properties:
+        safetyDays: { type: integer }
+        cycleDays: { type: integer }
+        moq: { type: integer }
+    ParamItem:
+      type: object
+      properties:
+        storeCode: { type: string }
+        storeName: { type: string }
+        productCode: { type: string }
+        productName: { type: string }
+        missing: { type: boolean }
+        safetyDays: { type: integer, nullable: true }
+        cycleDays: { type: integer, nullable: true }
+        moq: { type: integer, nullable: true }
+        lastVersionNo: { type: integer, nullable: true }
+        updatedByName: { type: string, nullable: true }
+        updatedAt: { type: string, format: date-time, nullable: true }
+    ParamHistoryEntry:
+      type: object
+      properties:
+        changedAt: { type: string, format: date-time }
+        changedByName: { type: string }
+        sourceType: { type: string, enum: [SINGLE, IMPORT] }
+        importFileName: { type: string, nullable: true }
+        importRowNo: { type: integer, nullable: true }
+        versionNo: { type: integer }
+        before:
+          allOf: [{ $ref: "#/components/schemas/ParamValues" }]
+          nullable: true
+        after: { $ref: "#/components/schemas/ParamValues" }
+    ImportError:
+      type: object
+      properties:
+        rowNo: { type: integer }
+        storeCode: { type: string, nullable: true }
+        productCode: { type: string, nullable: true }
+        column: { type: string }
+        reason: { type: string }
+        rawValue: { type: string, nullable: true, description: 用户原始输入（不在脱敏范围） }
+    ImportResult:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        fileName: { type: string }
+        status: { type: string, enum: [APPLIED, NO_CHANGE, REJECTED] }
+        rejectCode:
+          type: string
+          nullable: true
+          enum: [UNSUPPORTED_TYPE, EMPTY, MISSING_COLUMNS, TOO_LARGE, TOO_MANY_ROWS, UNREADABLE, ROW_ERRORS, null]
+        message: { type: string }
+        missingColumns: { type: array, nullable: true, items: { type: string } }
+        limit:
+          type: object
+          nullable: true
+          properties:
+            name: { type: string, enum: [文件大小, 数据行数] }
+            max: { type: string, enum: [10 MB, "5,000 行"] }
+        dataRowCount: { type: integer, nullable: true }
+        errorRowCount: { type: integer, nullable: true }
+        errorCount: { type: integer, nullable: true }
+        errors: { type: array, items: { $ref: "#/components/schemas/ImportError" } }
+        createdCount: { type: integer, nullable: true }
+        updatedCount: { type: integer, nullable: true }
+        unchangedCount: { type: integer, nullable: true }
+        versionBefore: { type: integer }
+        versionAfter: { type: integer }
+    ImportRecord:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        importedAt: { type: string, format: date-time }
+        importedByName: { type: string }
+        fileName: { type: string }
+        status: { type: string, enum: [APPLIED, NO_CHANGE, REJECTED] }
+        versionAfter: { type: integer, nullable: true }
+        errorRowCount: { type: integer, nullable: true }
+        rejectCode: { type: string, nullable: true }
+    Batch:
+      type: object
+      properties:
+        batchNo: { type: string, description: "YYYYMMDD-NN：业务时区开始日期 + 当天序号" }
+        triggerType: { type: string, enum: [SCHEDULED, MANUAL] }
+        triggeredByName: { type: string, nullable: true }
+        status: { type: string, enum: [QUEUED, RUNNING, SUCCEEDED, FAILED, SKIPPED] }
+        startedAt: { type: string, format: date-time }
+        completedAt: { type: string, format: date-time, nullable: true }
+        paramVersionNo: { type: integer, nullable: true }
+        missingParamCount: { type: integer, nullable: true }
+        suggestionCount: { type: integer, nullable: true }
+        failureReason: { type: string, nullable: true }
+        skippedNote: { type: string, nullable: true }
+    Suggestion:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        batchNo: { type: string }
+        storeCode: { type: string }
+        storeName: { type: string }
+        productCode: { type: string }
+        productName: { type: string }
+        currentStock: { type: integer }
+        forecastFrom: { type: string, format: date }
+        forecastTo: { type: string, format: date }
+        forecastSum: { type: integer }
+        avgDailyDemand: { type: string, description: 保留 2 位小数，四舍五入 }
+        safetyDays: { type: integer }
+        cycleDays: { type: integer }
+        moq: { type: integer }
+        suggestedStock: { type: integer }
+        suggestedQty: { type: integer }
+        moqApplied: { type: boolean }
+        adjustedQty: { type: integer, nullable: true }
+        status: { type: string, enum: [PENDING, ADJUSTED, CONFIRMED] }
+        confirmedQty: { type: integer, nullable: true }
+        confirmedByName: { type: string, nullable: true }
+        confirmedAt: { type: string, format: date-time, nullable: true }
+
+paths:
+  /api/openapi.yaml:
+    get:
+      summary: 本文件（接口契约的机读版本）
+      responses:
+        "200":
+          description: OpenAPI 3 文档
+          content:
+            application/yaml: { schema: { type: string } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+
+  # ---------- 3.2 登录与账号 ----------
+  /api/auth/csrf:
+    get:
+      summary: 下发 CSRF Cookie XSRF-TOKEN
+      security: []
+      responses:
+        "204": { description: 已下发 Cookie XSRF-TOKEN }
+  /api/auth/login:
+    post:
+      summary: 登录（不锁定、不限次）
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                loginName: { type: string }
+                password: { type: string }
+      responses:
+        "200":
+          description: 建立会话
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  loginName: { type: string }
+                  displayName: { type: string }
+        "400": { description: "CREDENTIALS_REQUIRED（任一为空，“请输入账号和密码”）", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { description: "INVALID_CREDENTIALS（“账号或密码错误，请重新输入”，账号不存在与密码错误相同）", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/auth/logout:
+    post:
+      summary: 退出（会话作废、Cookie 清除）
+      responses:
+        "204": { description: 已退出 }
+  /api/auth/me:
+    get:
+      summary: 当前计划员（顶栏用）
+      responses:
+        "200":
+          description: 当前计划员
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  loginName: { type: string }
+                  displayName: { type: string }
+                  role: { type: string, enum: [PLANNER] }
+                  currentParamVersion: { type: integer }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+  /api/admin/planners/{loginName}:
+    put:
+      summary: 管理员预置计划员账号（不存在则建，存在则更新显示名与口令；可重复执行）
+      security: [{ adminToken: [] }]
+      parameters:
+        - name: loginName
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[a-z0-9][a-z0-9._-]{2,31}$" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [displayName, password]
+              properties:
+                displayName: { type: string, minLength: 1, maxLength: 32 }
+                password: { type: string, minLength: 8, maxLength: 128 }
+      responses:
+        "200":
+          description: 已预置
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  loginName: { type: string }
+                  displayName: { type: string }
+                  created: { type: boolean }
+        "400": { $ref: "#/components/responses/Validation" }
+        "401": { description: ADMIN_TOKEN_INVALID, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: 未配置 ADMIN_API_TOKEN（或短于 32 个字符）时整个路径不存在 }
+
+  # ---------- 3.3 预置数据（只读） ----------
+  /api/stores:
+    get:
+      summary: 门店列表（按 code 升序）
+      responses:
+        "200":
+          description: 门店
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    code: { type: string }
+                    name: { type: string }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+  /api/store-products/{storeCode}/{productCode}/inputs:
+    get:
+      summary: 计算输入（当前库存与需求预测），AC10 的公开观察点
+      parameters:
+        - $ref: "#/components/parameters/storeCodePath"
+        - $ref: "#/components/parameters/productCodePath"
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: days, in: query, required: true, schema: { type: integer, minimum: 1, maximum: 60 } }
+      responses:
+        "200":
+          description: 输入数据
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  storeCode: { type: string }
+                  productCode: { type: string }
+                  currentStock: { type: integer }
+                  forecast:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        date: { type: string, format: date }
+                        quantity: { type: integer }
+        "400": { $ref: "#/components/responses/BadQuery" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { description: STORE_PRODUCT_NOT_FOUND, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+
+  # ---------- 3.4 计划参数 ----------
+  /api/params/summary:
+    get:
+      summary: 当前参数版本与统计
+      responses:
+        "200":
+          description: 统计
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  currentVersion:
+                    type: object
+                    properties:
+                      versionNo: { type: integer }
+                      createdAt: { type: string, format: date-time }
+                      createdByName: { type: string, description: 预置版本为“系统预置” }
+                      sourceType: { type: string, enum: [SEED, SINGLE, IMPORT, TEST_RESET] }
+                      sourceSummary: { type: string }
+                  totalCount: { type: integer }
+                  configuredCount: { type: integer }
+                  missingCount: { type: integer }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+  /api/params:
+    get:
+      summary: 参数列表（按 storeCode、productCode 升序）
+      parameters:
+        - { name: storeCode, in: query, required: false, description: 须为已有门店编码，缺省全部, schema: { type: string } }
+        - { name: keyword, in: query, required: false, description: 1～64 字符，在商品编码或名称中包含即命中, schema: { type: string, minLength: 1, maxLength: 64 } }
+        - { name: paramStatus, in: query, required: false, schema: { type: string, enum: [ALL, CONFIGURED, MISSING], default: ALL } }
+        - $ref: "#/components/parameters/page"
+        - $ref: "#/components/parameters/size"
+      responses:
+        "200":
+          description: 分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Page"
+                  - type: object
+                    properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/ParamItem" } }
+        "400": { $ref: "#/components/responses/BadQuery" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+  /api/params/{storeCode}/{productCode}:
+    put:
+      summary: 单条保存（三项各为 JSON 值，原样校验；小数按原值校验，不经 double 丢精度）
+      parameters:
+        - $ref: "#/components/parameters/storeCodePath"
+        - $ref: "#/components/parameters/productCodePath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                safetyDays: { description: "整数 0～60" }
+                cycleDays: { description: "整数 1～30" }
+                moq: { description: "整数 ≥ 0（上限 2147483647）" }
+      responses:
+        "200":
+          description: changed=true 已生效、版本加 1；changed=false 三项都与现值相同（“没有改动”），versionAfter = versionBefore
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  changed: { type: boolean }
+                  versionBefore: { type: integer }
+                  versionAfter: { type: integer }
+                  item: { $ref: "#/components/schemas/ParamItem" }
+        "400": { $ref: "#/components/responses/Validation" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { description: STORE_PRODUCT_NOT_FOUND, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/params/{storeCode}/{productCode}/history:
+    get:
+      summary: 修改历史（按 changedAt 倒序；预置与测试造数的修订不在其中）
+      parameters:
+        - $ref: "#/components/parameters/storeCodePath"
+        - $ref: "#/components/parameters/productCodePath"
+      responses:
+        "200":
+          description: 历史
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/ParamHistoryEntry" } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { description: STORE_PRODUCT_NOT_FOUND, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+
+  # ---------- 3.5 参数导入 ----------
+  /api/param-imports:
+    post:
+      summary: 上传导入文件（.xlsx / .csv，≤ 10 MB、≤ 5,000 数据行）；无论生效与否都写导入记录
+      description: 不经页面直接提交超过 12 MB 的文件在 web（nginx）处被拒绝，返回 413 TOO_LARGE（同样提示），不写导入记录。
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        "200":
+          description: 导入结果（APPLIED / NO_CHANGE / REJECTED）
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ImportResult" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "413": { description: "TOO_LARGE（“文件超过上限：文件大小不能超过 10 MB”）", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "503": { $ref: "#/components/responses/Unavailable" }
+    get:
+      summary: 最近导入记录（按导入时间倒序）
+      parameters:
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 50, default: 10 } }
+      responses:
+        "200":
+          description: 导入记录
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/ImportRecord" } }
+        "400": { $ref: "#/components/responses/BadQuery" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+  /api/param-imports/{id}/errors.xlsx:
+    get:
+      summary: 下载错误清单（行号、列、原因、原值）
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: .xlsx 文件
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: { schema: { type: string, format: binary } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { description: IMPORT_NOT_FOUND, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: NO_ERRORS（该次导入没有行级错误）, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/param-imports/templates/{format}:
+    get:
+      summary: 下载导入模板（表头只有 5 列；.csv 为 UTF-8 带 BOM）
+      parameters:
+        - { name: format, in: path, required: true, schema: { type: string, enum: [xlsx, csv] } }
+      responses:
+        "200":
+          description: 模板文件
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: { schema: { type: string, format: binary } }
+            text/csv: { schema: { type: string } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ---------- 3.6 计算批次 ----------
+  /api/batches:
+    get:
+      summary: 批次列表（按 startedAt 倒序）；active 为排队中或计算中的那一批
+      parameters:
+        - $ref: "#/components/parameters/page"
+        - $ref: "#/components/parameters/size"
+      responses:
+        "200":
+          description: 分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Page"
+                  - type: object
+                    properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/Batch" } }
+                      active:
+                        allOf: [{ $ref: "#/components/schemas/Batch" }]
+                        nullable: true
+        "400": { $ref: "#/components/responses/BadQuery" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+    post:
+      summary: 手动触发计算
+      requestBody:
+        required: false
+        content:
+          application/json: { schema: { type: object } }
+      responses:
+        "201":
+          description: 新批次（状态 QUEUED）
+          content:
+            application/json: { schema: { $ref: "#/components/schemas/Batch" } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "409": { description: "BATCH_IN_PROGRESS（“已有批次在计算”，附 activeBatchNo），不新建批次", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /api/batches/trigger-preview:
+    get:
+      summary: 手动触发确认框信息
+      responses:
+        "200":
+          description: 将使用的参数版本与缺少参数数量
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  currentParamVersion: { type: integer }
+                  participatingCount: { type: integer }
+                  missingParamCount: { type: integer }
+                  active:
+                    allOf: [{ $ref: "#/components/schemas/Batch" }]
+                    nullable: true
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+  /api/batches/successful:
+    get:
+      summary: 成功批次（按 startedAt 倒序，补货建议页批次下拉）
+      responses:
+        "200":
+          description: 成功批次
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    batchNo: { type: string }
+                    triggerType: { type: string, enum: [SCHEDULED, MANUAL] }
+                    triggeredByName: { type: string, nullable: true }
+                    startedAt: { type: string, format: date-time }
+                    completedAt: { type: string, format: date-time }
+                    paramVersionNo: { type: integer }
+                    latest: { type: boolean }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+  /api/schedule:
+    get:
+      summary: 定时规则（cron 与下一次触发时刻都从 PowerJob 读出）
+      responses:
+        "200":
+          description: 定时规则；PowerJob 不可达时 registered=false、nextTriggerAt=null
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  registered: { type: boolean }
+                  enabled: { type: boolean }
+                  cron: { type: string }
+                  nextTriggerAt: { type: string, format: date-time, nullable: true }
+                  description: { type: string, description: 如“每天 02:00 自动计算” }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+
+  # ---------- 3.7 补货建议 ----------
+  /api/suggestions/overview:
+    get:
+      summary: 批次概览与统计（batchNo 缺省 = 最近一个成功批次；还没有成功批次时 batch=null）
+      parameters:
+        - { name: batchNo, in: query, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: 概览
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  batch:
+                    type: object
+                    nullable: true
+                    properties:
+                      batchNo: { type: string }
+                      triggerType: { type: string, enum: [SCHEDULED, MANUAL] }
+                      triggeredByName: { type: string, nullable: true }
+                      startedAt: { type: string, format: date-time }
+                      completedAt: { type: string, format: date-time }
+                      paramVersionNo: { type: integer }
+                      missingParamCount: { type: integer }
+                      suggestionCount: { type: integer }
+                      needReplenishCount: { type: integer }
+                      pendingCount: { type: integer }
+                      adjustedCount: { type: integer }
+                      confirmedCount: { type: integer }
+                  editable: { type: boolean, description: 只有最近一个成功批次可确认、调整 }
+                  latestBatchNo: { type: string, nullable: true }
+        "400": { description: "INVALID_QUERY_PARAM：batchNo 不存在（“批次不存在”）或不是成功批次（“该批次没有补货建议”）", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+  /api/suggestions:
+    get:
+      summary: 补货建议列表（按 storeCode、productCode 升序）
+      parameters:
+        - { name: batchNo, in: query, required: true, description: 须为成功批次, schema: { type: string } }
+        - { name: storeCode, in: query, required: false, description: 已有门店, schema: { type: string } }
+        - { name: keyword, in: query, required: false, schema: { type: string, minLength: 1, maxLength: 64 } }
+        - { name: status, in: query, required: false, schema: { type: string, enum: [PENDING, ADJUSTED, CONFIRMED] } }
+        - $ref: "#/components/parameters/page"
+        - $ref: "#/components/parameters/size"
+      responses:
+        "200":
+          description: 分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Page"
+                  - type: object
+                    properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/Suggestion" } }
+        "400": { $ref: "#/components/responses/BadQuery" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+  /api/suggestions/{id}/adjustment:
+    put:
+      summary: 调整数量（整数，0 或不小于最小起订量）
+      parameters:
+        - $ref: "#/components/parameters/suggestionId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                quantity: { description: 整数 }
+      responses:
+        "200":
+          description: changed=false 表示与当前数量相同（“数量没有变化，未保存”）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  changed: { type: boolean }
+                  suggestion: { $ref: "#/components/schemas/Suggestion" }
+        "400": { description: "VALIDATION_FAILED，fieldErrors[0].field = quantity：REQUIRED / NOT_INTEGER / NEGATIVE / BELOW_MOQ", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { description: SUGGESTION_NOT_FOUND, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "SUGGESTION_CONFIRMED（“这条建议已确认，不能再调整”）或 BATCH_NOT_LATEST（“这是较早的批次，只能查看和导出，不能确认或调整”）", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/suggestions/{id}/confirmation:
+    post:
+      summary: 确认一条建议（确认数量 = 调整后数量，没调整过 = 建议补货量）
+      parameters:
+        - $ref: "#/components/parameters/suggestionId"
+      requestBody:
+        required: false
+        content:
+          application/json: { schema: { type: object } }
+      responses:
+        "200":
+          description: 已确认
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  suggestion: { $ref: "#/components/schemas/Suggestion" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { description: SUGGESTION_NOT_FOUND, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: SUGGESTION_CONFIRMED 或 BATCH_NOT_LATEST, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/suggestions/confirmations:
+    post:
+      summary: 批量确认（1～200 个、同一批次；已确认的保持原样并计数）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids: { type: array, minItems: 1, maxItems: 200, items: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: 结果
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  confirmedCount: { type: integer }
+                  alreadyConfirmedCount: { type: integer }
+        "400": { $ref: "#/components/responses/Validation" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "409": { description: BATCH_NOT_LATEST, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/suggestions/{id}/adjustments:
+    get:
+      summary: 调整记录（倒序）与确认信息
+      parameters:
+        - $ref: "#/components/parameters/suggestionId"
+      responses:
+        "200":
+          description: 调整记录
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  adjustments:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        adjustedAt: { type: string, format: date-time }
+                        adjustedByName: { type: string }
+                        beforeQty: { type: integer }
+                        afterQty: { type: integer }
+                  confirmedByName: { type: string, nullable: true }
+                  confirmedAt: { type: string, format: date-time, nullable: true }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { description: SUGGESTION_NOT_FOUND, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+
+  # ---------- 3.8 导出 ----------
+  /api/exports:
+    post:
+      summary: 按批次与筛选条件生成导出文件（.xlsx，存 MinIO）；expiresAt = 生成时刻 + 1 小时
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [batchNo]
+              properties:
+                batchNo: { type: string }
+                storeCode: { type: string }
+                keyword: { type: string }
+                status: { type: string, enum: [PENDING, ADJUSTED, CONFIRMED] }
+      responses:
+        "201":
+          description: 已生成；下载链接为 {页面所在源}/exports/{exportId}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  exportId: { type: string, format: uuid }
+                  fileName: { type: string, description: "补货建议_{batchNo}.xlsx；筛选了门店时 补货建议_{batchNo}_{storeCode}.xlsx" }
+                  rowCount: { type: integer }
+                  batchNo: { type: string }
+                  paramVersionNo: { type: integer }
+                  filtersText: { type: string }
+                  createdAt: { type: string, format: date-time }
+                  expiresAt: { type: string, format: date-time }
+                  downloadPath: { type: string, example: /exports/0b1c2d3e-0000-0000-0000-000000000000 }
+        "400": { description: "EMPTY_RESULT（“当前条件下没有可导出的建议”）或 VALIDATION_FAILED（批次不存在或不是成功批次、门店不存在等）", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /api/exports/{exportId}:
+    get:
+      summary: 导出元数据（是否已过期以服务端时间为准）
+      parameters:
+        - $ref: "#/components/parameters/exportId"
+      responses:
+        "200":
+          description: 元数据
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  exportId: { type: string, format: uuid }
+                  fileName: { type: string }
+                  rowCount: { type: integer }
+                  createdAt: { type: string, format: date-time }
+                  expiresAt: { type: string, format: date-time }
+                  expired: { type: boolean }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { description: EXPORT_NOT_FOUND, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/exports/{exportId}/file:
+    get:
+      summary: 下载导出文件（需登录）
+      parameters:
+        - $ref: "#/components/parameters/exportId"
+      responses:
+        "200":
+          description: 文件流（Content-Disposition attachment; filename*=UTF-8''…）
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: { schema: { type: string, format: binary } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { description: EXPORT_NOT_FOUND, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "410": { description: "EXPORT_EXPIRED（“下载链接已失效”）", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+
+  # ---------- 3.9 测试环境造数入口（只在注入了 AIDH_SECRET_TEST_SUPPORT_TOKEN 的环境开放） ----------
+  /api/test-support/scheduled-trigger:
+    post:
+      summary: 经 PowerJob OpenAPI runJob 立即运行任务 daily-inventory-plan（与 02:00 相同的处理器）
+      security: [{ testSupportToken: [] }]
+      responses:
+        "202":
+          description: 已提交
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  powerJobInstanceId: { type: integer, format: int64 }
+        "403": { description: TEST_SUPPORT_TOKEN_INVALID }
+        "404": { description: 未开放 }
+  /api/test-support/calc-hold:
+    put:
+      summary: 置/清计算等待（批次置为“计算中”后等待，直到清除或 35 分钟）
+      security: [{ testSupportToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [held]
+              properties:
+                held: { type: boolean }
+      responses:
+        "200":
+          description: 当前状态
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  held: { type: boolean }
+        "403": { description: TEST_SUPPORT_TOKEN_INVALID }
+        "404": { description: 未开放 }
+  /api/test-support/batches/{batchNo}/age:
+    post:
+      summary: 把该批 started_at 提前指定分钟（超时判定随后在 30 秒内生效）
+      security: [{ testSupportToken: [] }]
+      parameters:
+        - $ref: "#/components/parameters/batchNoPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [minutes]
+              properties:
+                minutes: { type: integer, minimum: 1, maximum: 1440 }
+      responses:
+        "200":
+          description: 批次
+          content:
+            application/json: { schema: { $ref: "#/components/schemas/Batch" } }
+        "403": { description: TEST_SUPPORT_TOKEN_INVALID }
+        "404": { description: 未开放或批次不存在 }
+  /api/test-support/batches/{batchNo}/redeliver-result:
+    post:
+      summary: 以相同 messageId 再投递该批结果（模拟重复送达）
+      security: [{ testSupportToken: [] }]
+      parameters:
+        - $ref: "#/components/parameters/batchNoPath"
+      responses:
+        "202": { description: 已投递, content: { application/json: { schema: { type: object } } } }
+        "403": { description: TEST_SUPPORT_TOKEN_INVALID }
+        "404": { description: 未开放或批次不存在 }
+  /api/test-support/exports/{exportId}/expire:
+    post:
+      summary: 把该导出的 expires_at 设为当前时刻前 1 秒
+      security: [{ testSupportToken: [] }]
+      parameters:
+        - $ref: "#/components/parameters/exportId"
+      responses:
+        "200": { description: 已设置, content: { application/json: { schema: { type: object } } } }
+        "403": { description: TEST_SUPPORT_TOKEN_INVALID }
+        "404": { description: 未开放或导出不存在 }
+  /api/test-support/session/expire:
+    post:
+      summary: 让当前会话过期（IDLE：最后操作时间提前 2 小时 1 分钟；PURGED：从 Redis 删除会话）
+      security: [{ testSupportToken: [], session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mode]
+              properties:
+                mode: { type: string, enum: [IDLE, PURGED] }
+      responses:
+        "200": { description: 已设置, content: { application/json: { schema: { type: object } } } }
+        "403": { description: TEST_SUPPORT_TOKEN_INVALID }
+        "404": { description: 未开放 }
+  /api/test-support/store-products/{storeCode}/{productCode}/clear-parameter:
+    post:
+      summary: 把该门店商品恢复为缺少参数（写 TEST_RESET 修订、版本号加 1，不进修改历史）
+      security: [{ testSupportToken: [] }]
+      parameters:
+        - $ref: "#/components/parameters/storeCodePath"
+        - $ref: "#/components/parameters/productCodePath"
+      responses:
+        "200":
+          description: 已恢复
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  versionAfter: { type: integer }
+        "403": { description: TEST_SUPPORT_TOKEN_INVALID }
+        "404": { description: 未开放或门店商品不存在 }

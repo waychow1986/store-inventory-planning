@@ -39,6 +39,9 @@ spring:
     default-property-inclusion: always
     serialization:
       write-dates-as-timestamps: false
+    deserialization:
+      # 请求体中的小数按 BigDecimal 读：1e400、7.0000000000000001 一类的值按原值校验，不经 double 丢精度
+      use-big-decimal-for-floats: true
 
 server:
   port: 8080

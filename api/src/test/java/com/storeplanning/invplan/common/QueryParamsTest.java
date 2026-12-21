@@ -55,6 +55,15 @@ class QueryParamsTest {
         assertThatThrownBy(() -> QueryParams.of(req("size=abc")).paging()).isInstanceOf(ApiException.class);
     }
 
+    /** 评审意见：page 很大时偏移量按 long 计算，不溢出为负数。 */
+    @Test
+    void offsetDoesNotOverflowForLargePages() {
+        QueryParams.Paging p = QueryParams.of(req("page=10737420&size=200")).paging();
+        assertThat(p.offset()).isEqualTo(2_147_483_800L);
+        assertThat(QueryParams.of(req("page=" + Integer.MAX_VALUE + "&size=200")).paging().offset())
+                .isEqualTo((Integer.MAX_VALUE - 1L) * 200L);
+    }
+
     @Test
     void emptyValuesAreRejectedNotIgnored() {
         assertThatThrownBy(() -> QueryParams.of(req("status=")).optEnum("status", Set.of("A")))

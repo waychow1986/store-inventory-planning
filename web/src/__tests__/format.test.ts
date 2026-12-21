@@ -20,6 +20,13 @@ describe('输入值转换', () => {
     expect(toJsonNumber('abc')).toBe('abc');
     expect(toJsonNumber('-5')).toBe(-5);
   });
+
+  it('超出精度或范围的数字原样交后端判断，不在前端丢失精度（评审意见）', () => {
+    expect(toJsonNumber('7.0000000000000001')).toBe('7.0000000000000001');
+    expect(toJsonNumber('99999999999999999999')).toBe(1e20);
+    expect(toJsonNumber('7.000')).toBe(7);
+    expect(toJsonNumber('10.0')).toBe(10);
+  });
 });
 
 describe('登录跳转', () => {
@@ -30,6 +37,15 @@ describe('登录跳转', () => {
     expect(safeReturnTo('//evil.example.com')).toBe('/params');
     expect(safeReturnTo('https://evil.example.com')).toBe('/params');
     expect(safeReturnTo(null)).toBe('/params');
+  });
+
+  it('含反斜杠、控制字符或解析后跨源的回跳地址一律不用（评审意见）', () => {
+    expect(safeReturnTo('/\\evil.example')).toBe('/params');
+    expect(safeReturnTo('/\t/evil.example')).toBe('/params');
+    expect(safeReturnTo('/\n/evil.example')).toBe('/params');
+    expect(safeReturnTo('/%5Cevil.example')).toBe('/%5Cevil.example');
+    expect(safeReturnTo('/suggestions?batchNo=20261220-01')).toBe('/suggestions?batchNo=20261220-01');
+    expect(safeReturnTo('/login?reason=expired')).toBe('/params');
   });
 });
 

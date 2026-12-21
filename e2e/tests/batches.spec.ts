@@ -4,6 +4,20 @@ import { checkEnv } from '../support/env';
 
 test.beforeAll(() => checkEnv());
 
+/** 业务时区下精确到秒的显示，如 2026-12-20 10:32:05（独立于页面代码计算）。 */
+function shanghaiSeconds(iso: string): string {
+  return new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  }).format(new Date(iso));
+}
+
 function nextShanghaiTwoAm(now = new Date()): Date {
   const sh = new Date(now.getTime() + 8 * 3600_000);
   const target = new Date(Date.UTC(sh.getUTCFullYear(), sh.getUTCMonth(), sh.getUTCDate(), 2, 0, 0) - 8 * 3600_000);
@@ -62,8 +76,18 @@ test('AC8、AC9：手动触发先确认，列表立即出现排队中的批次�
   // 不点刷新，10 秒自动刷新后显示成功
   await expect(first).toContainText('成功', { timeout: 60_000 });
   const b = await findBatch(api, batchNo);
-  await expect(first).toContainText(`v${b.paramVersionNo}`);
-  await expect(first).toContainText(String(b.suggestionCount));
+  // AC9：每一列与接口返回值一致（时间按业务时区 Asia/Shanghai、精确到秒显示）
+  const cells = first.locator('td');
+  await expect(cells.nth(1)).toHaveText(`手动 · ${b.triggeredByName}`);
+  await expect(cells.nth(2)).toHaveText('成功');
+  expect(b.startedAt).toBeTruthy();
+  expect(b.completedAt).toBeTruthy();
+  await expect(cells.nth(3)).toHaveText(shanghaiSeconds(b.startedAt!));
+  await expect(cells.nth(4)).toHaveText(shanghaiSeconds(b.completedAt!));
+  await expect(cells.nth(5)).toHaveText(`v${b.paramVersionNo}`);
+  expect(b.missingParamCount).not.toBeNull();
+  await expect(cells.nth(6)).toHaveText(String(b.missingParamCount));
+  await expect(cells.nth(7)).toHaveText(String(b.suggestionCount));
   await expect(first.getByRole('link', { name: `查看建议 ${batchNo}` })).toBeVisible();
   await api.dispose();
 });
