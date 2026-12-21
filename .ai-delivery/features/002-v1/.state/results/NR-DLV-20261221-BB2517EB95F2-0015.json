@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "stepId": "coding-plan",
+  "result": "done",
+  "summary": "按产品负责人对离开询问的决定修订编码计划：站内跳转用浏览器确认框显示规定文字，关闭、刷新、地址栏跳转用浏览器自带离开询问（出现即达标），离开后按取消处理；第 15 节改为已决定事项，其余计划内容（服务端预览与按编号确认、V3 迁移、首次用上与复核标记查询时推出、测试开关与测试改动）不变。",
+  "asks": [],
+  "outputs": [
+    ".ai-delivery/features/002-v1/plan.md"
+  ],
+  "narrowings": [
+    "规格 FR-015 / AC-102 要求关闭、刷新导入页时浏览器询问显示“离开将放弃本次导入，参数不会生效”；计划中关闭、刷新、地址栏跳转只出现浏览器自带的离开询问（浏览器固定文字），规定文字只在站内跳转时显示——主流浏览器不显示页面给的离开文字（plan.md K-1 实测），产品负责人已按此决定并同意以出现浏览器自带询问为达标。"
+  ],
+  "testChanges": [
+    "api/src/test/java/com/storeplanning/invplan/it/IntegrationTestBase.java",
+    "api/src/test/java/com/storeplanning/invplan/it/ParamIT.java",
+    "api/src/test/java/com/storeplanning/invplan/it/ImportIT.java",
+    "api/src/test/java/com/storeplanning/invplan/it/BatchIT.java",
+    "api/src/test/java/com/storeplanning/invplan/it/LogSecretsIT.java",
+    "web/src/__tests__/ParamEditDialog.test.tsx",
+    "e2e/support/app.ts",
+    "e2e/tests/params.spec.ts",
+    "e2e/tests/import.spec.ts",
+    "e2e/tests/calculation.spec.ts"
+  ]
+}
