@@ -18,7 +18,7 @@
    - 现有的直接保存接口 `PUT /api/params/{storeCode}/{productCode}` 删除，不留绕过预览的保存入口（见第 11 节 D-2）。
 2. **影响估算复用现有计算公式**（BR-2、AC6、AC16）：对比批次为预览时最近一个成功批次；每个门店商品用该批记下的当前库存（该批没有它时用预览时的当前库存，A-1）、该批计算日期起“新补货周期”天的需求预测，调用现有 `Calculator.calculate` 算出“改后”；“改前”取该批建议补货量。
 3. **首次用上的批次与复核标记都在查询时按现有数据算出**，不新增写入路径（BR-6、BR-7、BR-8、FR-023）：首次用上的批次由 `param_revision` 与 `calc_batch.param_version_no` 推出，本次上线前的记录同样适用；复核标记由最近成功批次锁定的版本与之后的 `SINGLE` / `IMPORT` 修订推出。
-4. **与计算的先后**由服务端在预览与确认的响应中给出（FR-018、AC8～AC10）：当前活动批次（现有 `BatchRepository#active`）、当前与将生成的版本号、下一次定时计算时间（与 `/api/schedule` 共用新抽出的 `ScheduleService`，保证与批次页一致）。
+4. **与计算的先后**由服务端在预览与确认的响应中给出（FR-018、AC8～AC10）：当前活动批次（现有 `BatchRepository#active`）、当前与将生成的版本号、下一次定时计算时间（与 `/api/schedule` 共用新抽出的 `ScheduleService`，保证与批次页一致）。读 PowerJob 定时规则一律在开启数据库事务之前进行，不在持有任何数据库锁或连接时等待网络（第 5.3、5.7 节）。
 5. **导入记录**增加两种结果：`PENDING_CONFIRM`（显示“未确认，未生效”，预览出现时即写入，离开页面不需要再发请求）与 `CANCELLED`（“已取消，未生效”）（BR-9、A-4、A-5）。
 6. **前端**在现有页面上增加预览、提示与标记，画面按已批准原型；离开导入页的询问：站内跳转用浏览器自带的 `window.confirm` 显示规定文字，关闭 / 刷新用浏览器自带的离开询问（文字由浏览器决定）；这一做法已由产品负责人按推荐决定（第 9 节 K-1、第 15 节）。
 
@@ -32,13 +32,13 @@
 |---|---|---|---|
 | 1 | `api/src/main/resources/db/migration/V3__param_impact.sql`（新） | 新表 `param_preview`、`param_preview_item`；`param_import.status` 枚举增加 `PENDING_CONFIRM`、`CANCELLED`（第 4 节） | FR-005、BR-9 |
 | 2 | `{be}/schedule/ScheduleService.java`（新）、`{be}/schedule/ScheduleController.java` | 把读取 PowerJob 定时规则的逻辑从控制器移到服务，控制器与“与计算的先后”共用；测试造数开关“定时规则读不到”（第 3.9 节） | FR-018、BR-10、ERR-6、A-11 |
-| 3 | `{be}/impact/ImpactEstimator.java`（新）、`{be}/impact/ImpactItem.java`（新）、`{be}/impact/EstimateFailure.java`（新，测试开关） | 估算：读对比批次、该批建议、需求预测，调用 `Calculator.calculate` | BR-1～BR-3、AC6、AC16、A-1 |
-| 4 | `{be}/impact/EffectTimingService.java`（新） | 组装“与计算的先后” | FR-018、AC8～AC10 |
+| 3 | `{be}/impact/ImpactEstimator.java`（新）、`{be}/impact/ImpactItem.java`（新）、`{be}/impact/EstimateTestSwitches.java`（新，两个测试开关：估算失败、视为没有成功批次） | 估算：读对比批次、该批建议、需求预测，调用 `Calculator.calculate` | BR-1～BR-3、AC6、AC7、AC16、A-1 |
+| 4 | `{be}/impact/EffectTimingService.java`（新） | 组装“与计算的先后”（定时规则在事务外先读好传入） | FR-018、AC8～AC10 |
 | 5 | `{be}/impact/PreviewRepository.java`（新）、`{be}/impact/PreviewService.java`（新）、`{be}/impact/PreviewController.java`（新）、`{be}/impact/SessionKey.java`（新） | 预览的保存、读取明细、确认、取消、归属检查 | FR-004～FR-008、FR-013～FR-017、BR-5、ROLE-3、ERR-7、ERR-8 |
 | 6 | `{be}/param/ParamService.java`、`{be}/param/ParamController.java`、`{be}/param/ParamRepository.java` | 删除 `save` 与 `PUT` 接口；新增单条预览入口；抽出共用的“写入修订 + 现值 + 版本”方法；修改历史增加首次用上的批次 | FR-001～FR-003、FR-006、FR-022、FR-023、BR-6 |
 | 7 | `{be}/paramimport/ImportService.java`、`ImportController.java`、`ImportRepository.java`、`ImportResult.java` | 校验通过且有改动时写 `PENDING_CONFIRM` 并生成预览；重新查看影响、取消导入；生效改由确认执行 | FR-009～FR-017、BR-4、BR-9 |
 | 8 | `{be}/suggestion/SuggestionRepository.java`、`SuggestionController.java`、`SuggestionDto.java`、`SuggestionFilter.java`、`{be}/export/ExportService.java` | 复核标记、条数、`reviewNeeded` 筛选与导出条件 | FR-024～FR-029、BR-7、BR-8、AC-110 |
-| 9 | `{be}/testsupport/TestSupportController.java` | 两个只在测试环境开放的开关（第 3.9 节） | AC9、AC-101 的可测性 |
+| 9 | `{be}/testsupport/TestSupportController.java` | 三个只在测试环境开放的开关（第 3.9 节） | AC7、AC9、AC-101 的可测性 |
 | 10 | `api/src/main/resources/static/openapi.yaml` | 按第 3 节更新契约；`OpenApiContractTest` 照旧检查一致 | 现状 1.5 |
 | 11 | `{web}/main.tsx`、`{web}/App.tsx` | `BrowserRouter` 换成 `createBrowserRouter` + `RouterProvider`（路由表不变），以便导入页用 `useBlocker` | FR-015 |
 | 12 | `{web}/api/types.ts`、`{web}/lib/labels.ts` | 新类型与文字（导入结果、首次用上、复核） | — |
@@ -135,7 +135,7 @@
 
 **`POST /api/param-imports/{importId}/impact-preview`**（重新查看影响 / 估算失败后重试，FR-016、FR-017、R5）— 无请求体。只对本人的、结果为 `PENDING_CONFIRM` 的导入记录有效：从 MinIO 读回这份已上传文件，按现有规则重新解析、校验，并按最新参数重新比对、估算；这次导入此前未确认的预览置为 `SUPERSEDED`（之后确认它返回 409 `PREVIEW_SUPERSEDED`）。返回 200 `ImportResult`（同上传；现在全部与现值相同时记录改为 `NO_CHANGE` 并返回 `NO_CHANGE`）。错误：404 `IMPORT_NOT_FOUND`（不存在或不是本人的）；409 `IMPORT_NOT_PENDING`（已成功、已取消、没有改动或未生效，`message` “这次导入已结束，不能再查看影响”）；读不到文件 503 `DEPENDENCY_UNAVAILABLE`（现状）。
 
-**`POST /api/param-imports/{importId}/cancellation`**（取消导入，FR-014）— 无请求体。本人的 `PENDING_CONFIRM` 导入记录改为 `CANCELLED`，它未确认的预览置为 `CANCELLED`；返回 200 `ImportRecord`。已是 `CANCELLED` 的再取消返回 200（幂等）。错误：404 `IMPORT_NOT_FOUND`；409 `IMPORT_NOT_PENDING`。
+**`POST /api/param-imports/{importId}/cancellation`**（取消导入，FR-014）— 无请求体。本人的 `PENDING_CONFIRM` 导入记录改为 `CANCELLED`，它未确认的预览置为 `CANCELLED`；返回 200 `ImportRecord`。已是 `CANCELLED` 的再取消返回 200（幂等）。错误：404 `IMPORT_NOT_FOUND`；409 `IMPORT_NOT_PENDING`。加锁顺序按第 5.3 节：先锁这次导入的全部预览行（`param_preview WHERE import_id=? FOR UPDATE`），再锁导入记录，不碰版本头；与同一份预览的“确认导入”同时到达时，后拿到锁的一方看到对方的结果：确认在先 → 取消返回 409 `IMPORT_NOT_PENDING`（记录已为 `APPLIED`）；取消在先 → 确认返回 409 `PREVIEW_CANCELLED`。估算失败时这次导入没有预览行，只锁导入记录。
 
 **`GET /api/param-imports`**：`ImportRecord.status` 取值增加 `PENDING_CONFIRM`（页面“未确认，未生效”）与 `CANCELLED`（“已取消，未生效”）；其余不变（BR-9）。
 
@@ -193,16 +193,17 @@
 
 `/api/params`、`/api/params/summary`、`/api/batches*`、`/api/schedule`（响应不变，内部改为调用 `ScheduleService`）、`/api/suggestions/{id}/*`、`/api/exports/{id}*`、`/api/auth/*`、`/api/admin/*` 不变。服务之间（RabbitMQ 消息、PowerJob）不变。
 
-### 3.9 只在测试环境开放的造数入口（新增两个）
+### 3.9 只在测试环境开放的造数入口（新增三个）
 
-沿用现状 1.9 的规则（请求头 `X-Test-Support-Token`；没有注入令牌时 404；不要求登录、不检查 CSRF）。两个开关都按计划员登录名生效，避免影响同时运行的冒烟用例：
+沿用现状 1.9 的规则（请求头 `X-Test-Support-Token`；没有注入令牌时 404；不要求登录、不检查 CSRF）。三个开关都按计划员登录名生效，避免影响同时运行的冒烟用例：
 
 | 入口 | 请求体 | 作用 | 对应 |
 |---|---|---|---|
 | `PUT /api/test-support/schedule-unavailable` | `{loginName: string, unavailable: boolean}` | 设置或解除：该计划员读定时规则时按“读不到”处理（`/api/schedule` 返回 `registered=false`，`EffectTiming.schedule.available=false`）；Redis 键 `invplan:test:schedule-unavailable:{loginName}`，最长 35 分钟 | AC9、ERR-6 |
 | `PUT /api/test-support/impact-estimate-failure` | `{loginName: string, failing: boolean}` | 设置或解除：该计划员的影响估算抛出失败（单条 503 `IMPACT_ESTIMATE_FAILED`，导入 `estimateFailed=true`）；Redis 键 `invplan:test:impact-estimate-failure:{loginName}`，最长 35 分钟 | AC-101、FR-008、FR-017 |
+| `PUT /api/test-support/no-successful-batch` | `{loginName: string, enabled: boolean}` | 设置或解除：该计划员的影响估算按“还没有成功批次”处理（对比批次取不到，`compareBatch=null`、`impact=null`，各条目 `inBatch=false`、估算列为空）；只影响该计划员的预览估算，不影响补货建议页、批次页、修改历史与确认保存；Redis 键 `invplan:test:no-successful-batch:{loginName}`，最长 35 分钟 | AC7、ERR-4 |
 
-两个入口都返回 204；`loginName` 不是已有账号时 400 `VALIDATION_FAILED`。没有注入测试令牌时，读取这两个键的代码不生效（同现状计算暂停开关的做法）。
+三个入口都返回 204；`loginName` 不是已有账号时 400 `VALIDATION_FAILED`。没有注入测试令牌时，读取这些键的代码不生效（同现状计算暂停开关的做法）。
 
 ## 4. 数据模型（`V3__param_impact.sql`，新增迁移）
 
@@ -256,7 +257,7 @@
 
 ### 5.1 单条预览（FR-001～FR-005、FR-008）
 
-`PreviewService.previewSingle` 在一个事务中（MySQL 缺省可重复读，第一条读取建立快照，因此版本号、现值、批次、建议互相一致）：
+`PreviewService.previewSingle` 先在事务外读定时规则（`ScheduleService.read`，第 5.7 节），再在一个事务中（MySQL 缺省可重复读，第一条读取建立快照，因此版本号、现值、批次、建议互相一致）：
 1. 门店商品存在（否则 404）→ `ParamService.validate`（不变）。
 2. 读 `param_head.current_version`（不加锁）为 `baseVersion`；读 `param_current` 现值；三项相同 → 返回 `changed=false`，不写任何数据。
 3. `ImpactEstimator.estimate(List<变更>)` → `ImpactItem`；抛错时整个事务回滚、返回 503 `IMPACT_ESTIMATE_FAILED`，日志只记异常类名（SEC-3）。
@@ -269,7 +270,7 @@
 2. 一次读出该批全部建议（`suggestion` 按 `batch_id`，≤ 300 行）：`current_stock`、`suggested_stock`、`suggested_qty`、`status`、三项参数。
 3. 一次读出 `demand_forecast` 中 `[calc_date, calc_date + 29]` 的预测（补货周期最大 30，现状规则）；`ForecastSeeder` 只补不删，批次计算日期起的预测一直在库中（现状 1.7）。
 4. 每个条目：库存 = 在批中取该批 `current_stock`，否则取 `store_product.current_stock`；预测之和 = 计算日期起“新补货周期”天之和（缺任何一天 → 估算失败，与计算失败同一口径）；`Calculator.calculate(新值, 库存, 和)` 得改后建议库存与补货量；改前取该批的 `suggested_stock`、`suggested_qty`。
-5. 测试开关 `EstimateFailure`（第 3.9 节）存在时，对该计划员直接抛出估算失败。
+5. 测试开关（`EstimateTestSwitches`，第 3.9 节）：“影响估算失败”存在时，对该计划员直接抛出估算失败；“视为没有成功批次”存在时，第 1 步对该计划员按没有对比批次处理（之后的写入与确认流程不变，因此 AC7 的“仍可确认保存”走的是真实路径）。
 
 因为“改后”与真实计算调用同一个 `Calculator.calculate`、同一输入口径，AC16 成立（库存与预测不变、计算日期相同时，新批次的建议补货量等于“改后”）。
 
@@ -277,15 +278,21 @@
 
 锁顺序（全部写路径一致，避免死锁）：`param_head` → `param_preview` → `param_import` → `param_current`。
 
-`confirm(previewId, planner, session)`，一个事务：
+`confirm(previewId, planner, session)`：
+0. **事务外**先读定时规则 `ScheduleService.read(planner)`（经 PowerJob，网络读取）。这一步不开事务、不占数据库连接、不持有任何锁；PowerJob 慢或连不上时只拖慢这一次确认的响应，不拖住批次创建与别人的保存（计划审查意见，第 16 节第 1 条）。读不到按 `available=false`（现有逻辑）。
+
+然后开一个事务：
 1. `ParamVersionService.lockForWrite()`（版本头写锁，现状做法，与批次创建的共享锁互斥）。
 2. `SELECT … FROM param_preview WHERE id=? FOR UPDATE`；不存在、`planner_id` 不同、`session_key` 不等于当前会话摘要 → 404。
 3. `CONFIRMED` → 返回 `result_json`（`duplicate=true`）；`CANCELLED` / `SUPERSEDED` → 409。
 4. 当前版本 ≠ `base_version` → 409 `PARAM_VERSION_CHANGED`（附两个版本号），不写数据；预览保持 `PENDING`（之后再确认仍是 409，因为版本只增不减）。
 5. 版本相同：按 `param_preview_item` 写入。由于版本未变，现值必定等于预览时记下的 `before_*`，所以写入内容就是计划员看到的那份。共用方法 `ParamRepository`/`ParamService.applyRevisions`（由原 `save` 与 `ImportService.apply` 抽出，规则不变）：插入 `param_revision`（单条 `SINGLE`；导入 `IMPORT` + 导入编号 + 文件名 + 行号）、`upsertCurrent`、`createVersion`（来源摘要与现状相同）；导入再把导入记录改为 `APPLIED`、写 `version_after`。
-6. 在同一事务内组装 `EffectTiming`（`currentVersion = versionAfter`；活动批次与定时规则在此刻读取，A-3）与 `ConfirmResult`，预览置 `CONFIRMED` 并写 `decided_at`、`version_after`、`result_json`，然后提交。
+6. 在同一事务内读活动批次（`BatchRepository#active`，同库单行查询，走 `active_slot` 唯一索引，不涉及网络），与第 0 步读好的定时规则一起组装 `EffectTiming`（`currentVersion = versionAfter`，A-3）与 `ConfirmResult`，预览置 `CONFIRMED` 并写 `decided_at`、`version_after`、`result_json`，然后提交。活动批次留在锁内读的理由：持有写锁期间不可能新建批次，读到的正是“保存这一刻”的活动批次；放到加锁前读会漏掉其间新建、仍用旧版本的批次，放到提交后读则可能把已用上新版本的批次说成“新参数不影响这一批”（第 16 节第 1 条）。
+7. 第 0 步读到的定时规则与提交时刻相差的只是等锁与写入的时间（通常为毫秒级），满足 A-3“按保存那一刻”；AC10 的新版本号取自第 5 步的确认结果，与读取时机无关。
 
-`cancel`：锁预览行 → 置 `CANCELLED`（导入同时锁导入记录改 `CANCELLED`）；不碰版本头与参数。
+`cancel`（取消预览，`/api/param-previews/{id}/cancellation`）：锁预览行 → 置 `CANCELLED`；导入预览再锁导入记录改 `CANCELLED`；不碰版本头与参数。
+
+`cancelImport`（取消导入，`/api/param-imports/{id}/cancellation`）：同样先锁预览、再锁导入记录——`SELECT … FROM param_preview WHERE import_id=? FOR UPDATE`（锁这次导入的全部预览行，通常只有一份 `PENDING`）→ `SELECT … FROM param_import WHERE id=? FOR UPDATE` → 检查归属与状态 → 未确认的预览置 `CANCELLED`、记录置 `CANCELLED`。不按“先导入记录、再预览”的顺序加锁，避免与同一份预览的确认（版本头 → 预览 → 导入记录）互相等待（计划审查意见，第 16 节第 2 条）。“重新查看影响”（第 5.6 节第 3 步）同样先锁预览、再锁导入记录。
 
 ### 5.4 首次用上的批次（BR-6、FR-022、FR-023、AC12、AC13、AC-105、AC-106）
 
@@ -308,14 +315,14 @@
 
 `ImportService.importFile`：类型、大小、存 MinIO、解析、逐行校验与现状相同；全部通过后：
 1. 事务 A（快照读）：读 `baseVersion` 与现值，算出与现值不同的行（与现状 `apply` 同一比较）；没有 → 插入导入记录 `NO_CHANGE`（现状结果，`version_after` 为空，与现状一致）。有 → 插入导入记录 `PENDING_CONFIRM`（导入时间、导入人沿用上传时，A-6）并提交（这样估算失败时记录仍是“未确认，未生效”）。
-2. 事务 B：估算（同 5.2）并插入 `param_preview`（`IMPORT`）与各条 `param_preview_item`；估算失败 → 返回 `estimateFailed=true`，记录保持 `PENDING_CONFIRM`。
-3. “重新查看影响 / 重试”（`/api/param-imports/{id}/impact-preview`）：锁本次导入的 `PENDING` 预览置 `SUPERSEDED` → 锁导入记录 → 从 MinIO 读回 `object_key` 的文件，重复第 1、2 步（第 1 步改为更新同一导入记录的条数与 `version_before`，不新建记录，A-5）。
+2. 事务外读定时规则（第 5.7 节）；事务 B：估算（同 5.2）并插入 `param_preview`（`IMPORT`）与各条 `param_preview_item`；估算失败 → 返回 `estimateFailed=true`，记录保持 `PENDING_CONFIRM`。
+3. “重新查看影响 / 重试”（`/api/param-imports/{id}/impact-preview`）：先在事务外检查归属与状态、从 MinIO 读回 `object_key` 的文件并解析校验、读定时规则（网络读取都不在锁内）；再开事务按第 5.3 节顺序锁本次导入的预览行 → 锁导入记录，复查记录仍为 `PENDING_CONFIRM`（否则 409 `IMPORT_NOT_PENDING`），把 `PENDING` 预览置 `SUPERSEDED`，重复第 1、2 步（第 1 步改为更新同一导入记录的条数与 `version_before`，不新建记录，A-5）。
 4. 确认、取消见 5.3；离开页面不发请求，记录保持 `PENDING_CONFIRM`（“未确认，未生效”）。
 5. 日志：只记条数与结果代码（沿用现状写法），不记文件内容与参数值（SEC-3）。
 
 ### 5.7 与计算的先后（FR-018～FR-020、AC8～AC10、R11、A-3）
 
-- `EffectTimingService.build(currentVersion, nextVersion, planner)`：`BatchRepository#active()`；`ScheduleService.read(planner)`（即现 `ScheduleController` 的读取逻辑，含 `registered`、`enabled`、`nextTriggerAt`，任务未启用或没有下一次时间都按不可用，A-11）。
+- `EffectTimingService.build(currentVersion, nextVersion, schedule)`：在调用方事务内读 `BatchRepository#active()`；`schedule` 由调用方在开启事务之前用 `ScheduleService.read(planner)` 读好传入（即现 `ScheduleController` 的读取逻辑，含 `registered`、`enabled`、`nextTriggerAt`，任务未启用或没有下一次时间都按不可用，A-11；异常时按读不到，现有逻辑）。`EffectTimingService` 本身不访问 PowerJob，因此预览、确认、重新查看影响的事务里都没有网络读取。不为这次读取另设超时：它已不在事务和锁内，`/api/schedule` 的现有行为也不变。
 - 页面写法（`EffectTiming.tsx`，标题预览中“与计算的先后”，保存后“新参数什么时候生效”，LF-008）：
   1. 有 `activeBatch`：“批次 {batchNo} 正在{排队/计算}，使用参数版本 v{paramVersionNo}。**新参数不影响这一批，从之后新建的批次开始生效。**”；没有：“当前没有批次在排队或计算中。”
   2. 预览：“确认后生成参数版本 v{nextVersion}（当前 v{currentVersion}），从保存之后新建的第一个计算批次开始生效（定时或手动触发都算）。”；保存后：“新参数版本 v{currentVersion} 从之后新建的第一个计算批次开始生效（定时或手动触发都算）。”
@@ -334,7 +341,7 @@
 
 ## 6. 依赖与部署声明
 
-- **外部依赖**：不新增。`docs/dependencies.json` 不改：MySQL（新表）、Redis（两个测试开关键，前缀 `invplan:` 不变）、MinIO（重新查看影响时读回已上传文件，现有读写权限）、PowerJob（读定时规则，现有）、RabbitMQ（不变）。探测脚本 `scripts/probes/*.sh` 不改。
+- **外部依赖**：不新增。`docs/dependencies.json` 不改：MySQL（新表）、Redis（三个测试开关键，前缀 `invplan:` 不变）、MinIO（重新查看影响时读回已上传文件，现有读写权限）、PowerJob（读定时规则，现有）、RabbitMQ（不变）。探测脚本 `scripts/probes/*.sh` 不改。
 - **应用机密与配置**：不新增。测试开关沿用已声明为 `testOnly` 的 `TEST_SUPPORT_TOKEN`（现状 1.4）。
 - **部署声明** `docs/deployment.json`：不改。服务（`web`、`api`）、端口、健康检查、`testEnvironmentSetupCommands`（`bash e2e/scripts/setup-test-env.sh`，建 `e2e-planner-a`、`e2e-planner-b`）、`testIdentities`（`E2E_PLANNER_A_PASSWORD`、`E2E_PLANNER_B_PASSWORD`、`TEST_SUPPORT_TOKEN`）、`externalDomains` 都够用。
 - **错误日志规则** `operations.errorLogRules`：不改。本次新增的日志只有 INFO（预览生成、确认、取消，只记条数与结果代码）与 WARN（估算失败、读回导入文件失败，只记异常类名），不新增 ERROR 写法；现有 `api-error-level`（`level=ERROR`）与 `web-nginx-error` 规则照旧覆盖。
@@ -376,8 +383,8 @@
 ### 7.3 造数与清理
 
 - 默认用应用公开接口：单条修改 = `POST …/impact-preview` + `POST /api/param-previews/{id}/confirmation`；导入 = `POST /api/param-imports` + 确认；触发批次、确认建议、导出沿用现有接口。端到端用例用完把参数改回原值（同样经预览 + 确认）。
-- 只在测试环境开放的入口（令牌 `TEST_SUPPORT_TOKEN`，依赖声明中已为 `testOnly`）：现有的计算暂停开关（AC8、AC-106 的“计算中”）、批次开始时间提前（让批次超时失败，AC-106）、恢复为缺少参数；本次新增的“定时规则读不到”（AC9）与“影响估算失败”（AC-101），见第 3.9 节，都按登录名生效、最长 35 分钟，用后解除。
-- 不为测试另加业务端点；“没有任何成功批次”（AC7）无法经公开接口在已有数据的测试环境中造出，由集成测试在清空的库上证明（第 13 节）。
+- 只在测试环境开放的入口（令牌 `TEST_SUPPORT_TOKEN`，依赖声明中已为 `testOnly`）：现有的计算暂停开关（AC8、AC-106 的“计算中”）、批次开始时间提前（让批次超时失败，AC-106）、恢复为缺少参数；本次新增的“定时规则读不到”（AC9）、“影响估算失败”（AC-101）与“视为没有成功批次”（AC7），见第 3.9 节，都按登录名生效、最长 35 分钟，用后解除。
+- 不为测试另加业务端点。“没有任何成功批次”（AC7）在已有批次的测试环境中无法经公开接口造出，因此用“视为没有成功批次”开关（按计划员乙的登录名）让独立核验在测试环境的页面上看到“还没有已完成的计算批次，无法估算建议变化”，并确认这种情况下仍可保存；集成测试另在库中真实没有成功批次时再证明一次（第 13 节）。
 
 ### 7.4 测试身份与核验账号
 
@@ -386,7 +393,7 @@
 | 身份 | 固定登录名 | 显示名 | 口令的 `testIdentities` 机密名 | 用途 |
 |---|---|---|---|---|
 | 计划员 | `e2e-planner-a` | 测试计划员甲 | `E2E_PLANNER_A_PASSWORD` | 预览、确认、取消、复核等主流程 |
-| 计划员 | `e2e-planner-b` | 测试计划员乙 | `E2E_PLANNER_B_PASSWORD` | AC17（乙在甲预览期间保存）、AC-108（乙不能确认甲的预览）、估算失败开关场景 |
+| 计划员 | `e2e-planner-b` | 测试计划员乙 | `E2E_PLANNER_B_PASSWORD` | AC17（乙在甲预览期间保存）、AC-108（乙不能确认甲的预览）、按登录名生效的测试开关场景（估算失败 AC-101、读不到定时规则 AC9、视为没有成功批次 AC7） |
 
 造数令牌 `TEST_SUPPORT_TOKEN` 沿用。
 
@@ -408,12 +415,28 @@
 
 | 文件 | 覆盖 |
 |---|---|
-| `e2e/tests/param-preview.spec.ts` | AC1、AC2、AC4（单条）、AC5（单条）、AC6、AC8、AC9、AC10、AC16、AC17（单条）、AC-101（单条）、AC-107、AC-108，R1“返回修改” |
+| `e2e/tests/param-preview.spec.ts` | AC1、AC2、AC4（单条）、AC5（单条）、AC6、AC7、AC8、AC9、AC10、AC16、AC17（单条）、AC-101（单条）、AC-107、AC-108，R1“返回修改” |
 | `e2e/tests/import-preview.spec.ts` | AC3、AC4（导入）、AC5（导入）、AC6、AC17（导入）、AC-101（导入）、AC-102、AC-109（明细筛选） |
 | `e2e/tests/param-trace.spec.ts` | AC11、AC12、AC13、AC-105、AC-106 |
 | `e2e/tests/review-mark.spec.ts` | AC14、AC15、AC-103、AC-104、AC-109（`reviewNeeded`）、AC-110 |
 
-用例自造自清、互不依赖、可重复执行：只修改门店 S006 的门店商品与 S010-P001～P010（现有用例与冒烟没有使用），缺少参数的门店商品只做预览不确认（避免改变 SMK-001 依赖的缺少参数数）；每条用例结束前把参数改回原值、解除测试开关。与冒烟同时执行时，依赖“最近成功批次”的用例在发现最近成功批次已被别的用例换掉时重做本场景（最多 3 次）。
+用例自造自清、互不依赖、可重复执行。
+
+**用哪些门店商品**（按现有用例实际使用的情况选定）：现有用例与冒烟修改或确认的门店是 S001、S002、S004～S009，以及缺少参数的 S003-P017（SMK-001 的 `calculation.spec.ts` 取第一个缺少参数的门店商品设参数后恢复）；其中 SMK-001 的重复送达用例（`calculation.spec.ts` 第 108～125 行）会在最近成功批次里确认一条 S006 的建议、调整另一条，并新建成功批次。门店 S010 没有被任何现有用例或冒烟使用。因此新用例只用 S010 的门店商品，各文件分开使用，互不重叠：
+
+| 文件 | 修改或确认的门店商品 |
+|---|---|
+| `param-preview.spec.ts` | S010-P001～P005 |
+| `import-preview.spec.ts` | S010-P006～P010（导入文件另含同一门店商品现值相同的行，用于“与现值相同”条数） |
+| `param-trace.spec.ts` | S010-P021～P025 |
+| `review-mark.spec.ts` | S010-P011～P020 |
+| 只预览、不确认 | S010-P030（缺少参数，用于“该批未参与计算 / 新增参与计算”；不确认，避免改变 SMK-001 依赖的缺少参数数） |
+
+导入预览只涉及一个门店，AC3 的“门店列表”在端到端中为 1 个门店；多门店的列表、按门店筛选由集成测试 `ImportPreviewIT` 与前端单元测试覆盖（第 8 节）。
+
+**复核标记用例只对自己造的建议断言**（AC14、AC15、AC-103、AC-104）：只对本用例在最近成功批次中自己确认、自己调整、自己保留待确认、自己改过参数的 S010-P011～P020 断言有无标记；`reviewCount` 与“只看这些”只断言“包含本用例的带标记建议、不包含本用例的无标记建议”，不断言总数等于某个固定值（冒烟同时执行时别处可能也有带标记的建议）。导出（AC-110）同样按 `storeCode=S010` 加复核筛选导出，只断言文件中包含 / 不包含本用例的那几行。
+
+每条用例结束前把参数改回原值、解除测试开关。冒烟与本次用例都会新建成功批次，“最近成功批次”可能在用例中途被换掉：依赖它的用例在断言前检查所看的批次仍是最近成功批次，被换掉时重做本场景（最多 3 次，见第 9 节 K-3）。
 
 ## 8. 怎么证明做对：开发者命令
 
@@ -430,7 +453,7 @@
 
 新增测试：
 - 单元：`ImpactEstimatorTest`（改前改后、新增参与计算、缺预测失败、没有对比批次，与 `Calculator` 同口径）、`FirstUseResolverTest`（BR-6 各分支：用上、失败批次、跳过不算、替代、尚未使用）、`SuggestionFilterTest`（筛选文字加“参数已变，建议复核”）、`SessionKeyTest`；前端 `ParamEditDialog.test.tsx`（预览、返回修改、冲突、估算失败）、`EffectTiming.test.tsx`（有 / 无活动批次、读不到定时规则、R11 补句）、`ImportImpactPreview.test.tsx`（统计、没有对比批次的写法、筛选参数）。
-- 集成（`{it}`）：`ImpactPreviewIT`（预览不改数据、确认 +1、重复确认只一次、他人或其他会话 404、版本变化 409、取消、没有成功批次时的预览与保存（AC7：测试中经 `JdbcTemplate` 暂时把库中已有的成功批次改为失败，结束时改回；集成测试库在每次运行前清空重建，现状 1.3）、估算与新批次一致（AC16））、`ImportPreviewIT`（`PENDING_CONFIRM`、确认 / 取消 / 重新查看影响 / 估算失败后重试、离开后记录为未确认、明细分页与查询参数 400）、`FirstUseIT`、`ReviewMarkIT`（含导出 `reviewNeeded`）。
+- 集成（`{it}`）：`ImpactPreviewIT`（预览不改数据、确认 +1、重复确认只一次、他人或其他会话 404、版本变化 409、取消、没有成功批次时的预览与保存（AC7：测试中经 `JdbcTemplate` 暂时把库中已有的成功批次改为失败，结束时改回；集成测试库在每次运行前清空重建，现状 1.3；另测“视为没有成功批次”开关只影响该计划员）、估算与新批次一致（AC16）、定时规则读取变慢时不拖住批次创建（把 `ScheduleService` 换成延迟 5 秒返回的测试替身，确认进行中并发创建批次应在 1 秒内完成，且确认结果中的 `timing.schedule` 仍有值））、`ImportPreviewIT`（`PENDING_CONFIRM`、确认 / 取消 / 重新查看影响 / 估算失败后重试、离开后记录为未确认、明细分页与查询参数 400、多门店的门店列表与按门店筛选、同一导入并发“确认导入”与“取消导入”各 20 次：每次恰有一方成功、另一方 409，没有死锁或 500）、`FirstUseIT`、`ReviewMarkIT`（含导出 `reviewNeeded`）。
 
 ## 9. 风险
 
@@ -438,19 +461,19 @@
 
 | 编号 | 问题 | 证据 | 影响与处理 |
 |---|---|---|---|
-| K-1 | FR-015 / AC-102 要求关闭、刷新导入页时“浏览器先询问‘离开将放弃本次导入，参数不会生效’”，但浏览器自带的离开询问（`beforeunload`）不显示页面给的文字，只显示浏览器自己的固定文字；页面也无法在关闭 / 刷新时用自己的对话框拦下。 | 本会话在仓库外用 Playwright 1.65.1 实测（脚本已删）：页面在 `beforeunload` 中设置 `returnValue = "CUSTOM-TEXT"` 后跳转，Chromium 弹出的 `beforeunload` 对话框 `message` 为空字符串（显示浏览器固定文字），Firefox 为 “This page is asking you to confirm that you want to leave — information you’ve entered may not be saved.”；同一环境中 `window.confirm('离开将放弃本次导入，参数不会生效')` 两种浏览器都原样显示该文字。另：浏览器只在用户与页面有过交互后才弹出离开询问（实测中先点击输入后才出现）。 | 站内跳转（顶栏导航、页面内链接、浏览器后退到站内页面）能显示规定文字；关闭、刷新、在地址栏输入别的地址只能显示浏览器固定文字。已由产品负责人决定（第 15 节）：按推荐做法实现；AC-102 中关闭、刷新一项以出现浏览器自带的离开询问为达标，不要求显示规定文字。规格 FR-015 / AC-102 的字面文字未改，是否同步修订规格由技术负责人在批准时决定。 |
+| K-1 | FR-015 / AC-102 要求关闭、刷新导入页时“浏览器先询问‘离开将放弃本次导入，参数不会生效’”，但浏览器自带的离开询问（`beforeunload`）不显示页面给的文字，只显示浏览器自己的固定文字；页面也无法在关闭 / 刷新时用自己的对话框拦下。 | 本会话在仓库外用 Playwright 1.65.1 实测（脚本已删）：页面在 `beforeunload` 中设置 `returnValue = "CUSTOM-TEXT"` 后跳转，Chromium 弹出的 `beforeunload` 对话框 `message` 为空字符串（显示浏览器固定文字），Firefox 为 “This page is asking you to confirm that you want to leave — information you’ve entered may not be saved.”；同一环境中 `window.confirm('离开将放弃本次导入，参数不会生效')` 两种浏览器都原样显示该文字。另：浏览器只在用户与页面有过交互后才弹出离开询问（实测中先点击输入后才出现）。 | 站内跳转（顶栏导航、页面内链接、浏览器后退到站内页面）能显示规定文字；关闭、刷新、在地址栏输入别的地址只能显示浏览器固定文字。已由产品负责人决定（第 15 节第 1、2 条）：按推荐做法实现；AC-102 中关闭、刷新一项以出现浏览器自带的离开询问为达标，不要求显示规定文字。规格不回退（DC-HT-DLV-20261221-BB2517EB95F2-0003）：FR-015 / AC-102 的字面文字保留，其中关闭、刷新、地址栏跳转一项的文字要求由决定 DC-HT-DLV-20261221-BB2517EB95F2-0002 取代；实现报告的自定事项中列出这一条，核验与验收按该决定判定。 |
 
 其他风险：
 
 | 编号 | 风险 | 处理 |
 |---|---|---|
 | K-2 | 删除 `PUT /api/params/{s}/{p}` 是对外接口的不兼容变更；仓库内只有 web 前端与测试调用它（`grep` 结果：`ParamEditDialog.tsx`、`e2e/support/app.ts#setParam`、`ParamIT`、`BatchIT`、`LogSecretsIT`），没有其他服务。 | 规格要求“确认后才保存”（FR-001、SEC-1），保留它就留下绕过预览的保存入口；同一次改动更新前端与全部测试（第 14 节）。 |
-| K-3 | 端到端用例与冒烟同时对同一测试环境执行；计算暂停开关、最近成功批次、参数版本是全局状态，可能互相干扰（例如别的用例新建的批次成功后，本用例所看的批次不再是最近成功批次）。 | 本次用例只改 S006 / S010-P001～P010；版本断言用确认响应中的 `versionBefore`/`versionAfter`，不假设全局版本只被自己改；依赖最近成功批次的场景检测到被换掉时重做（最多 3 次）；新增测试开关按登录名生效；缺少参数的门店商品只预览不确认。 |
+| K-3 | 端到端用例与冒烟同时对同一测试环境执行；计算暂停开关、最近成功批次、参数版本是全局状态，可能互相干扰（例如别的用例新建的批次成功后，本用例所看的批次不再是最近成功批次）。 | 本次用例只改门店 S010 的门店商品（现有用例与冒烟都不用它，分配见第 7.6 节），复核标记用例只对自己确认、自己改过参数的门店商品断言；版本断言用确认响应中的 `versionBefore`/`versionAfter`，不假设全局版本只被自己改；依赖最近成功批次的场景检测到被换掉时重做（最多 3 次）；新增测试开关按登录名生效；缺少参数的门店商品只预览不确认。 |
 | K-4 | “改后”是估算；当前库存或需求预测在对比批次之后变化时，新批次的结果会与“改后”不同。 | 规格已限定 AC16 的前提（库存与预测不变、计算日期相同）；现状中库存为预置数据、预测只补不改（现状 2.3），没有业务功能会改它们。估算方法说明写在预览中（FR-003 第 7 项）。 |
 | K-5 | 下一次定时计算时间取自 PowerJob 的 `nextTriggerTime`；PowerJob 未及时刷新时可能是已过去的时间。 | 与计算批次页同一来源（AC9 要求一致）；不另行推算。 |
 | K-6 | 预览记录与明细不清理，长期累积。 | 每次预览 ≤ 300 行明细；与现状导入、导出记录同样不清理（现状 1.12）；如需清理另提需求。 |
 | K-7 | 前端从 `BrowserRouter` 换成 `createBrowserRouter`，可能影响现有的登录跳转、返回原页面等导航行为。 | 路由表与页面组件不变，只换外层；现有端到端用例（登录、过期、导出下载链接）照旧通过即证明未破坏。 |
-| K-8 | 多个写路径加锁，存在死锁可能。 | 统一锁顺序 `param_head` → `param_preview` → `param_import` → `param_current`（第 5.3 节）；`ImpactPreviewIT` 并发确认同一预览、并发确认两份不同预览各验证一次。 |
+| K-8 | 多个写路径加锁，存在死锁或长时间持锁的可能。 | 统一锁顺序 `param_head` → `param_preview` → `param_import` → `param_current`，取消预览、取消导入、重新查看影响都先锁预览再锁导入记录（第 5.3 节）；PowerJob 与 MinIO 的网络读取都放在事务之外（第 5.3、5.6、5.7 节）；`ImpactPreviewIT` 并发确认同一预览、并发确认两份不同预览、定时规则读取变慢时并发建批次，`ImportPreviewIT` 并发确认与取消同一导入，各验证一次。 |
 | K-9 | 修改受影响的已有测试（第 14 节），其中 `e2e/tests/calculation.spec.ts` 是冒烟 SMK-001 的用例文件。 | 只把其中“导入后直接为 `APPLIED`”改为“导入预览后确认，结果为 `APPLIED`”，断言的含义（计算中导入不影响该批）与命令不变，因此不提交冒烟用例更新。 |
 
 ## 10. 待验证假设与后备做法
@@ -472,11 +495,12 @@
 | D-5 | 导入确认时按预览明细写入，不重新解析文件；“重新查看影响”才读回文件。 | 确认的内容就是预览所列的内容（SEC-1）；确认时不依赖 MinIO 可用。 |
 | D-6 | 导入预览出现时导入记录即为 `PENDING_CONFIRM`，离开页面不发任何请求。 | A-4（直接关闭浏览器、系统无法得知离开的情况也显示“未确认，未生效”）；不需要 `sendBeacon` 之类在关闭时不可靠的做法。 |
 | D-7 | “与计算的先后”由服务端在预览与确认响应中给出（`EffectTiming`），页面只负责写成文字。 | 保存后的提示要按确认那一刻（A-3），且新版本号必须与确认结果一致（AC10）；与计算批次页共用 `ScheduleService`（AC9“与计算批次页显示的定时规则一致”）。 |
-| D-8 | 两个新测试开关按登录名生效。 | 端到端用例与冒烟同时执行（第 9 节 K-3）；全局开关会让同时运行的冒烟在“估算失败”“读不到定时规则”下失败。 |
+| D-8 | 三个新测试开关按登录名生效。 | 端到端用例与冒烟同时执行（第 9 节 K-3）；全局开关会让同时运行的冒烟与其他用例在“估算失败”“读不到定时规则”“没有成功批次”下失败。 |
 | D-9 | `reviewNeeded=true` 用于较早批次时返回 400，而不是空列表。 | 组织约定“不把不合要求的取值当作没有传、不返回默认结果”；较早批次没有复核标记（FR-025），该条件对它没有意义。 |
 | D-10 | 导出请求体中的 `reviewNeeded` 取值不对时返回 400 `VALIDATION_FAILED`（`fieldErrors`），不是 `INVALID_QUERY_PARAM`。 | 它在请求体里，沿用 `POST /api/exports` 现有的请求体校验写法（`batchNo`、`storeCode`、`status` 同样如此）。 |
 | D-11 | 估算失败时单条预览什么都不写（返回 503）；导入预览的记录先写 `PENDING_CONFIRM` 再估算。 | 单条没有需要保留的东西；导入的“重试”要用同一份已上传文件、同一条导入记录（R3、R5、A-5）。 |
 | D-12 | 前端离开询问：站内跳转用 `window.confirm`，关闭 / 刷新用 `beforeunload`。 | `window.confirm` 是浏览器自带对话框（LF-014）且能显示规定文字；`beforeunload` 是关闭 / 刷新时唯一可用的办法（K-1）；产品负责人已按此决定（第 15 节）。 |
+| D-13 | 增加“视为没有成功批次”测试开关，只作用于该计划员的影响估算。 | 宪章“测试与质量”要求每项用户可见能力都有可独立执行的验收场景；AC7 在已有批次的测试环境中经公开接口造不出来（计划审查意见，第 16 节第 4 条）。只换掉对比批次的取法，其余（明细、写入、确认）走真实代码路径，不另加业务端点，也不改补货建议、批次等页面的数据。 |
 
 ## 12. 拆分建议
 
@@ -498,7 +522,7 @@
 | AC4、AC4（细化） | 端到端：确认后版本 +1、历史条数（单条 1；导入每个改动 1，来源文件名与行号）、常驻成功提示“v{a} → v{a+1}”直到点关闭；取消后版本与参数不变、最近导入为“已取消，未生效” |
 | AC5 | 端到端：逐行错误文件仍显示错误清单无预览；全部相同文件仍“没有改动”；单条三项相同仍提示原文字（集成 `ImportIT` 现有用例改造后照样覆盖其余整体不生效情况） |
 | AC6、AC6（细化） | 端到端：预览“改前”等于补货建议页该批建议补货量、差值 = 改后 − 改前；S010-P030（缺少参数）只预览显示“该批未参与计算”与新增参与计算 1 条；单元 `ImpactEstimatorTest` |
-| AC7 | 集成 `ImpactPreviewIT`（没有成功批次时预览列出门店商品、`compareBatch=null`、确认可保存）；前端单元测试显示“还没有已完成的计算批次，无法估算建议变化”。测试环境无法经公开接口造出该状态，核验时属测试缺口（第 7.3 节） |
+| AC7 | 端到端 `param-preview`：打开“视为没有成功批次”开关（计划员乙）→ 乙编辑 S010-P005 并提交，预览列出门店、商品，写明“还没有已完成的计算批次，无法估算建议变化”，没有改前 / 改后 / 差值；点“确认保存”后版本 +1、成功提示出现；解除开关并改回原值。独立核验可按同一做法在测试环境页面上执行（第 7.3 节）。集成 `ImpactPreviewIT` 另在库中真实没有成功批次时证明（经 `JdbcTemplate` 暂时把成功批次改为失败，结束时改回）；前端单元测试覆盖该文字 |
 | AC8、AC8（细化） | 端到端：开启计算暂停 → 触发批次至“计算中” → 预览与保存后提示含该批批次号、参数版本、“新参数不影响这一批……”与跳过补句；解除后该批完成，批次页参数版本仍为保存前版本 |
 | AC9 | 端到端：没有活动批次时提示含下一次定时计算时间，与计算批次页一致；打开“定时规则读不到”开关（计划员乙）后提示“暂时无法获取下一次定时计算时间” |
 | AC10 | 端到端：保存后触发批次，批次页参数版本等于提示中的新版本（期间被同时运行的用例改过版本时重做） |
@@ -506,8 +530,8 @@
 | AC12、AC-105 | 端到端：保存后历史显示“尚未被计算批次使用”，触发批次后显示该批批次号与状态；本次上线前就有的记录（预置后已有的修订）同样有值；单元 `FirstUseResolverTest` |
 | AC13 | 端到端：两次批次之间连续修改两次，较早那条显示“未被任何批次使用（已被后续修改替代）”，较晚那条显示首次用上的批次 |
 | AC-106 | 端到端：计算暂停中显示“计算中”；用“批次开始时间提前”让它超时失败后显示“失败”与“该批失败，没有产生补货建议”；跳过的定时记录不作为首次用上（单元 + 集成 `FirstUseIT`） |
-| AC14、AC14（细化） | 端到端 `review-mark`：确认建议 → 保存该门店商品新参数 → 标记出现、确认数量与状态不变；概要条数等于带标记的条数；“只看这些”/勾选后只列带标记的；悬停说明含版本、时间、人、来源；“参数历史”打开历史；不勾选导出的文件与修改参数前导出的内容一致（除导出时间、导出人行外逐格比较）且无标记 |
-| AC15、AC-103 | 端到端：同批中参数没改过的已确认、待确认、已调整的建议无标记；较早批次无标记、无条数与勾选项；新批次成功后原批次不再显示 |
+| AC14、AC14（细化） | 端到端 `review-mark`：确认建议 → 保存该门店商品新参数 → 标记出现、确认数量与状态不变；概要条数与“只看这些”/勾选后的列表包含本用例带标记的建议、不包含本用例无标记的建议（只对 S010-P011～P020 断言，第 7.6 节）；悬停说明含版本、时间、人、来源；“参数历史”打开历史；不勾选导出的文件与修改参数前导出的内容一致（除导出时间、导出人行外逐格比较）且无标记 |
+| AC15、AC-103 | 端到端：同批中本用例自己确认但参数没改过的、自己保留待确认的、自己调整过的建议（都在 S010-P011～P020 中）无标记；较早批次无标记、无条数与勾选项；新批次成功后原批次不再显示 |
 | AC16 | 端到端：预览“改后”等于确认后新建批次中该门店商品的建议补货量（同一业务日期内）；集成 `ImpactPreviewIT` 同样断言 |
 | AC17、AC17（细化） | 端到端：甲打开预览、乙经接口保存，甲确认出现冲突提示与两个版本号、回到编辑框保留输入、按钮为“重新查看影响”，重新提交后出现新预览；导入同样，“重新查看影响”不重新选文件 |
 | AC-101 | 端到端：计划员乙打开“影响估算失败”开关后，单条预览只有“重试”“取消”，导入只有“重试”“取消导入”，版本与参数不变 |
@@ -516,7 +540,7 @@
 | AC-107 | 端到端（接口）与集成：同一预览连续两次确认，版本只 +1、历史只新增一次，第二次 `duplicate=true` |
 | AC-108 | 端到端（接口）与集成：乙确认 / 取消甲的预览得到 404，甲的预览仍可确认 |
 | AC-109 | 端到端（接口）与集成：`/api/param-previews/{id}/items?changedOnly=yes`、`storeCode=S999`、`/api/suggestions?reviewNeeded=1`、较早批次 `reviewNeeded=true` 都是 400 并给出 `param` |
-| AC-110 | 端到端：勾选复核筛选后导出，文件行数等于带标记条数，第 3 行含“参数已变，建议复核”，表头与列不变、各行无标记；不勾选时与现状一致 |
+| AC-110 | 端到端：按门店 S010 并勾选复核筛选后导出，文件数据行与同一时刻 `GET /api/suggestions?storeCode=S010&reviewNeeded=true` 的列表一致、包含本用例带标记的建议、不含本用例无标记的建议，第 3 行含“参数已变，建议复核”，表头与列不变、各行无标记；不勾选时与现状一致 |
 
 观感检查点 LF-001～LF-016 按已批准原型实现，由核验对照原型判断；端到端用例按第 7.2 节的名称定位控件。
 
@@ -532,13 +556,27 @@
 | `api/src/test/java/com/storeplanning/invplan/it/BatchIT.java` | 计算中单条保存与导入改为预览 + 确认（断言该批仍用锁定版本，含义不变） |
 | `api/src/test/java/com/storeplanning/invplan/it/LogSecretsIT.java` | 不合规参数的请求从 `PUT` 改为预览入口（仍检查日志中无参数值与机密） |
 | `web/src/__tests__/ParamEditDialog.test.tsx` | 按钮名“保存”改为“下一步：查看影响”，请求地址改为预览入口；字段错误显示的断言不变 |
-| `e2e/support/app.ts` | `setParam` 改为预览 + 确认；新增 `importAndConfirm`、两个测试开关的辅助函数 |
+| `e2e/support/app.ts` | `setParam` 改为预览 + 确认；新增 `importAndConfirm`、三个测试开关的辅助函数 |
 | `e2e/tests/params.spec.ts` | 保存流程改为“下一步：查看影响”→“确认保存”，成功提示改为常驻提示中的“v{a} → v{b}”；校验失败、没有改动、历史、筛选的断言不变 |
 | `e2e/tests/import.spec.ts` | 成功导入改为出现影响预览后点“确认导入”；步骤条文字改为四步；错误清单、模板、整体不生效、没有改动的断言不变 |
 | `e2e/tests/calculation.spec.ts` | 计算中导入改为上传 + 确认（见 K-9；冒烟 SMK-001 的命令与断言含义不变） |
 
 ## 15. 已决定的事项
 
-1. **离开导入页的询问（K-1）**：产品负责人已按推荐决定——站内跳转（顶栏导航、页面内链接、后退到站内页面）时用浏览器自带的确认框（`window.confirm`）原样显示“离开将放弃本次导入，参数不会生效”；关闭、刷新、在地址栏输入别的地址时由浏览器弹出它自带的离开询问（`beforeunload`，文字为浏览器固定文字），页面警示条照旧写明“离开本页视为取消”；两种情况选择离开后都按取消处理，导入记录显示“未确认，未生效”。AC-102 中关闭、刷新一项按此验收：出现浏览器自带的离开询问即达标，不要求显示规定文字。实现见第 5.8 节“离开询问”与 D-12，证明见第 13 节 AC-102。
+1. **离开导入页的询问（K-1）**：产品负责人已按推荐决定——站内跳转（顶栏导航、页面内链接、后退到站内页面）时用浏览器自带的确认框（`window.confirm`）原样显示“离开将放弃本次导入，参数不会生效”；关闭、刷新、在地址栏输入别的地址时由浏览器弹出它自带的离开询问（`beforeunload`，文字为浏览器固定文字），页面警示条照旧写明“离开本页视为取消”；两种情况选择离开后都按取消处理，导入记录显示“未确认，未生效”。AC-102 中关闭、刷新一项按此验收：出现浏览器自带的离开询问即达标，不要求显示规定文字。实现见第 5.8 节“离开询问”与 D-12，证明见第 13 节 AC-102。（DC-HT-DLV-20261221-BB2517EB95F2-0002）
+2. **规格不回退（K-1）**：产品负责人决定不回退规格（DC-HT-DLV-20261221-BB2517EB95F2-0003）。处理：规格 FR-015 / AC-102 中“关闭、刷新导入页时浏览器先询问‘离开将放弃本次导入，参数不会生效’”这一项的文字要求，由上条决定取代——站内跳转显示规定文字；关闭、刷新、地址栏跳转时出现浏览器自带的离开询问即算 AC-102 达标。实现阶段在实现报告的自定事项中列出：“离开导入页的询问以 DC-HT-DLV-20261221-BB2517EB95F2-0002 为准，取代 FR-015 / AC-102 中关闭、刷新一项的文字要求”，并引用本节，供独立核验与验收参照。端到端用例 AC-102 的关闭、刷新断言只检查出现 `beforeunload` 对话框，不检查文字（第 13 节）。
+3. **导出时勾选复核筛选**（DC-HT-DLV-20261221-BB2517EB95F2-0001）：按包括该筛选在内的当前条件导出，第 3 行写“参数已变，建议复核”，各行不加标记（第 3.7、5.5 节）。
 
 本次没有待决定的事项。
+
+## 16. 计划审查意见的处理
+
+本版按 coding-plan.review 的五条意见修订，全部采纳；第 1 条中“活动批次也移到锁外读取”这一部分不采纳，理由见下。
+
+| 序 | 意见 | 处理 | 改动位置 |
+|---|---|---|---|
+| 1 | 确认保存时在持有参数版本写锁的事务里经 PowerJob 读定时规则，PowerJob 慢时拖住批次创建与别人的保存 | 采纳：定时规则一律在开事务、加锁之前读好再传入（确认、单条预览、导入预览、重新查看影响都如此），`EffectTimingService` 不再访问 PowerJob；新增集成测试“定时规则读取变慢时不拖住批次创建”。**不采纳**把活动批次也移到锁外：它是同库按唯一索引的单行查询，不涉及网络；放在写锁内读才能保证就是保存那一刻的活动批次——加锁前读会漏掉其间新建、仍用旧版本的批次，提交后读可能把已用上新版本的批次说成“新参数不影响这一批”，违反 AC8 | 第 1 节第 4 项、5.1、5.3、5.6、5.7、8、K-8 |
+| 2 | 单独“取消导入”接口没有写明先锁哪一行，可能与确认相互等待 | 采纳：取消导入先锁这次导入的预览行、再锁导入记录；“重新查看影响”同样；写明与确认同时到达时双方各自的结果；新增并发确认与取消的集成测试 | 3.3、5.3、5.6、8、K-8 |
+| 3 | “S006 没有被现有用例与冒烟使用”与代码不符 | 采纳：改正说明（S006 由 SMK-001 重复送达用例使用，S003-P017 由 SMK-001 缺少参数用例使用）；新用例只用现有用例都不用的门店 S010，并按文件分配门店商品；复核标记用例只对自己确认、自己改过参数的门店商品断言，条数与导出不断言固定总数 | 7.6、9 K-3、13 AC14 / AC15 / AC-110 |
+| 4 | AC7 在测试环境没有可执行的验收场景 | 采纳：新增只在测试环境开放、按登录名生效的“视为没有成功批次”开关；端到端用例与独立核验都可在测试环境页面上看到 AC7 的文字并确认仍可保存 | 2（第 3、9 步）、3.9、5.2、7.3、7.4、7.6、11 D-8 / D-13、13 AC7 |
+| 5 | 规格中离开导入页询问的文字要求没有按人的决定同步修订 | 按产品负责人决定 DC-HT-DLV-20261221-BB2517EB95F2-0003 处理：不回退规格，写明 DC-HT-DLV-20261221-BB2517EB95F2-0002 取代 FR-015 / AC-102 中关闭、刷新一项的文字要求，实现报告的自定事项中列出 | 9 K-1、15 第 2 条 |

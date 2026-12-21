@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "stepId": "coding-plan",
+  "result": "done",
+  "summary": "按五条计划审查意见修订编码计划：确认、预览与重新查看影响时，PowerJob 定时规则和 MinIO 文件都在事务与加锁之前读好（活动批次仍在写锁内读，理由写在计划中）；取消导入与重新查看影响都先锁预览、再锁导入记录；端到端用例改用现有用例与冒烟都没用到的门店 S010，复核标记用例只对自己造的建议断言；新增只在测试环境开放的“视为没有成功批次”开关，让 AC7 可在测试环境独立核验；按决定 DC-0003 写明 DC-0002 取代规格 FR-015 / AC-102 中关闭、刷新一项的文字要求。",
+  "asks": [],
+  "outputs": [
+    ".ai-delivery/features/002-v1/plan.md"
+  ],
+  "narrowings": [
+    "规格 FR-015 / AC-102 要求关闭、刷新导入页时浏览器询问显示“离开将放弃本次导入，参数不会生效”；计划中关闭、刷新、地址栏跳转只出现浏览器自带的离开询问（浏览器固定文字），规定文字只在站内跳转时显示——主流浏览器不显示页面给的离开文字（plan.md K-1 实测），产品负责人已按此决定（DC-HT-DLV-20261221-BB2517EB95F2-0002），并决定不回退规格、以该决定为准（DC-HT-DLV-20261221-BB2517EB95F2-0003）。"
+  ],
+  "testChanges": [
+    "api/src/test/java/com/storeplanning/invplan/it/IntegrationTestBase.java",
+    "api/src/test/java/com/storeplanning/invplan/it/ParamIT.java",
+    "api/src/test/java/com/storeplanning/invplan/it/ImportIT.java",
+    "api/src/test/java/com/storeplanning/invplan/it/BatchIT.java",
+    "api/src/test/java/com/storeplanning/invplan/it/LogSecretsIT.java",
+    "web/src/__tests__/ParamEditDialog.test.tsx",
+    "e2e/support/app.ts",
+    "e2e/tests/params.spec.ts",
+    "e2e/tests/import.spec.ts",
+    "e2e/tests/calculation.spec.ts"
+  ]
+}
